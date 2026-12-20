@@ -582,9 +582,11 @@
                 });
             }
 
-            if (customEl) {
+            if (customEl instanceof HTMLElement) {
                 customEl.innerHTML = '';
-                (track.customFields || []).forEach((field) => {
+                const customList = Array.isArray(track.customFields) ? track.customFields : [];
+                customEl.hidden = customList.length === 0;
+                customList.forEach((field) => {
                     const wrap = document.createElement('div');
                     const dt = document.createElement('dt');
                     const dd = document.createElement('dd');

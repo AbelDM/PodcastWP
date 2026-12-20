@@ -522,7 +522,9 @@ final class PlayerRenderer
             'lyricsHtml'      => !empty($player['show_lyrics']) ? $lyrics_html : '',
             'hasLyrics'       => !empty($player['show_lyrics']) && $lyrics_html !== '',
             'credits'         => $credits,
-            'customFields'    => !empty($player['show_custom_fields']) ? $meta['custom_fields'] : [],
+            'customFields'    => (!array_key_exists('show_custom_fields', $player) || !empty($player['show_custom_fields']))
+                ? $meta['custom_fields']
+                : [],
             'types'           => $types,
             'campaigns'       => $campaigns,
             'stats'           => $stats ?? (self::getBatchStats([$post_id])[$post_id] ?? ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0]),

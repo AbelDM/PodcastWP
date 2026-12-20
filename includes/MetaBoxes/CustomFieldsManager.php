@@ -314,7 +314,7 @@ final class CustomFieldsManager
             $field_name  = 'pwp_custom[' . $key . ']';
             $value       = $values[$key] ?? '';
             $is_full     = $def['type'] === 'textarea';
-            $required    = $def['required'] ? ' required' : '';
+            $required    = '';
             $placeholder = $def['placeholder'];
 
             echo '<div class="pwp-field' . ($is_full ? ' pwp-field--full' : '') . '">';

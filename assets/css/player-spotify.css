@@ -1028,6 +1028,15 @@ body.admin-bar .pwp-drawer {
     gap: 2px;
 }
 
+.pwp-share-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+}
+
 .pwp-share-popover button.pwp-share-item,
 .pwp-share-popover a.pwp-share-item {
     display: flex;
@@ -1554,7 +1563,7 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-pl-search-wrap {
-    flex: 1 1 340px !important;
+    flex: 1 1 380px !important;
     min-width: 260px !important;
     max-width: none !important;
 }
@@ -1575,9 +1584,21 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-pl-inline-bar select.pwp-pl-select {
+    -webkit-appearance: none;
+    appearance: none;
     flex: 0 0 auto !important;
-    width: auto !important;
-    max-width: 155px !important;
+    width: fit-content !important;
+    min-width: fit-content !important;
+    max-width: none !important;
+    padding: 0 28px 0 12px !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px 12px;
+}
+
+.pwp-custom-fields-list dd {
+    white-space: pre-line;
 }
 
 .pwp-pl-inline-bar .pwp-view-switcher {
