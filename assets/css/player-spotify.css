@@ -830,3 +830,120 @@
         display: none;
     }
 }
+
+/* ==========================================================================
+   Cabecera de Playlist y Contadores en Tarjetas (v1.1.0)
+   ========================================================================== */
+.pwp-playlist-hero {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 20px;
+    margin-bottom: 22px;
+    border-radius: var(--pwp-radius);
+    background: linear-gradient(135deg, rgba(29, 185, 84, 0.22) 0%, var(--pwp-card) 70%);
+    border: 1px solid var(--pwp-border);
+}
+
+.pwp-playlist-hero__cover {
+    width: 148px;
+    height: 148px;
+    border-radius: var(--pwp-radius);
+    object-fit: cover;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    flex-shrink: 0;
+}
+
+.pwp-playlist-hero__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.pwp-playlist-hero__label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--pwp-primary);
+    margin-bottom: 4px;
+}
+
+.pwp-playlist-hero__title {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.pwp-playlist-hero__desc {
+    margin: 0 0 10px;
+    font-size: 13.5px;
+    color: var(--pwp-text-secondary);
+    line-height: 1.5;
+}
+
+.pwp-playlist-hero__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--pwp-text-secondary);
+    margin-bottom: 14px;
+}
+
+.pwp-playlist-hero__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pwp-btn-play-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 999px;
+    background: var(--pwp-primary);
+    color: #08120b;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(29, 185, 84, 0.32);
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.pwp-btn-play-all:hover {
+    transform: scale(1.03);
+    filter: brightness(1.06);
+}
+
+.pwp-card__stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11.5px;
+    color: var(--pwp-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.pwp-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+@media (max-width: 640px) {
+    .pwp-playlist-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .pwp-playlist-hero__cover {
+        width: 112px;
+        height: 112px;
+    }
+}

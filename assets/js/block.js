@@ -87,6 +87,13 @@
                             onChange: (orden) => setAttributes({ orden }),
                         }),
                         el(TextControl, {
+                            label: 'ID de Playlist (opcional)',
+                            help: 'Si indicas un ID de Playlist > 0, mostrará esa playlist con reproducción continua.',
+                            type: 'number',
+                            value: attributes.playlist || '',
+                            onChange: (val) => setAttributes({ playlist: parseInt(val, 10) || 0 }),
+                        }),
+                        el(TextControl, {
                             label: 'ID de audio individual (opcional)',
                             help: 'Si indicas un ID > 0, se mostrará únicamente ese audio.',
                             type: 'number',

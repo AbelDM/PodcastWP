@@ -130,6 +130,9 @@ final class Activator
         $taxonomies = new AudioTaxonomies();
 
         $post_type->registerPostType();
+        if (class_exists('PodcastWP\\PostTypes\\PlaylistPostType')) {
+            (new \PodcastWP\PostTypes\PlaylistPostType())->registerPostType();
+        }
         $taxonomies->registerTaxonomies();
         AudioTaxonomies::seedDefaultTypes();
 

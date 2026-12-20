@@ -79,7 +79,7 @@ final class AudioPostType
             'has_archive'         => true,
             'hierarchical'        => false,
             'menu_position'       => 25,
-            'menu_icon'           => 'dashicons-format-audio',
+            'menu_icon'           => self::getMenuIconDataUri(),
             'show_in_rest'        => true,
             'rest_base'           => 'pwp-audios',
             'supports'            => [
@@ -167,11 +167,15 @@ final class AudioPostType
             case 'pwp_stats':
                 $counts = $this->getAudioQuickStats($post_id);
                 printf(
-                    '<span title="%1$s">▶ %2$d</span> &nbsp;|&nbsp; <span title="%3$s">⬇ %4$d</span>',
+                    '<span title="%1$s">👁 %2$d</span> · <span title="%3$s">▶ %4$d</span> · <span title="%5$s">⬇ %6$d</span> · <span title="%7$s">↗ %8$d</span>',
+                    esc_attr__('Vistas', 'podcastwp'),
+                    (int) $counts['view'],
                     esc_attr__('Reproducciones', 'podcastwp'),
                     (int) $counts['play'],
                     esc_attr__('Descargas', 'podcastwp'),
-                    (int) $counts['download']
+                    (int) $counts['download'],
+                    esc_attr__('Compartidos', 'podcastwp'),
+                    (int) $counts['share']
                 );
                 break;
         }
@@ -212,9 +216,25 @@ final class AudioPostType
     }
 
     /**
-     * Obtiene conteos rápidos de reproducciones y descargas desde pwp_analytics.
+     * Devuelve el ícono SVG monocromo del menú de administración de PodcastWP.
+     */
+    private static function getMenuIconDataUri(): string
+    {
+        $svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="black">'
+            . '<path d="M4.5 14.5c-1.5-2-1.5-7 0-9" fill="none" stroke="black" stroke-width="1.6" stroke-linecap="round"/>'
+            . '<path d="M15.5 5.5c1.5 2 1.5 7 0 9" fill="none" stroke="black" stroke-width="1.6" stroke-linecap="round"/>'
+            . '<rect x="6.5" y="7" width="1.8" height="6" rx="0.9"/>'
+            . '<path d="M10 5.5l4.8 4.5-4.8 4.5V5.5z"/>'
+            . '</svg>';
+
+        // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode
+        return 'data:image/svg+xml;base64,' . base64_encode($svg);
+    }
+
+    /**
+     * Obtiene conteos rápidos de vistas, reproducciones, descargas y compartidos desde pwp_analytics.
      *
-     * @return array{play: int, download: int}
+     * @return array{view: int, play: int, download: int, share: int}
      */
     private function getAudioQuickStats(int $post_id): array
     {
@@ -224,15 +244,17 @@ final class AudioPostType
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $rows = $wpdb->get_results(
             $wpdb->prepare(
-                "SELECT event_type, COUNT(id) AS total FROM `{$table}` WHERE audio_id = %d AND event_type IN ('play', 'download') GROUP BY event_type",
+                "SELECT event_type, COUNT(id) AS total FROM `{$table}` WHERE audio_id = %d AND event_type IN ('view', 'play', 'download', 'share') GROUP BY event_type",
                 $post_id
             ),
             ARRAY_A
         );
 
         $stats = [
+            'view'     => 0,
             'play'     => 0,
             'download' => 0,
+            'share'    => 0,
         ];
 
         if (is_array($rows)) {

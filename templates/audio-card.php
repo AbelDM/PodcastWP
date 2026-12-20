@@ -126,6 +126,24 @@ $track_id = (int) $track['id'];
         <!-- Contenedor oculto para Fallback automático de Google Drive (/preview iframe) -->
         <div class="pwp-drive-fallback" data-pwp-drive-fallback hidden></div>
 
+        <?php if (!empty($player['show_counters'])) : ?>
+            <?php $st = is_array($track['stats'] ?? null) ? $track['stats'] : ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0]; ?>
+            <div class="pwp-card__stats" aria-label="<?php esc_attr_e('Estadísticas del audio', 'podcastwp'); ?>">
+                <span class="pwp-stat" title="<?php esc_attr_e('Vistas', 'podcastwp'); ?>">
+                    👁 <span data-pwp-count="view"><?php echo esc_html((string) ($st['view'] ?? 0)); ?></span>
+                </span>
+                <span class="pwp-stat" title="<?php esc_attr_e('Reproducciones', 'podcastwp'); ?>">
+                    ▶ <span data-pwp-count="play"><?php echo esc_html((string) ($st['play'] ?? 0)); ?></span>
+                </span>
+                <span class="pwp-stat" title="<?php esc_attr_e('Descargas', 'podcastwp'); ?>">
+                    ⬇ <span data-pwp-count="download"><?php echo esc_html((string) ($st['download'] ?? 0)); ?></span>
+                </span>
+                <span class="pwp-stat" title="<?php esc_attr_e('Compartidos', 'podcastwp'); ?>">
+                    ↗ <span data-pwp-count="share"><?php echo esc_html((string) ($st['share'] ?? 0)); ?></span>
+                </span>
+            </div>
+        <?php endif; ?>
+
         <!-- Acciones inferiores: Detalles, Letra, Descargar, Compartir -->
         <div class="pwp-card__actions">
             <button type="button" class="pwp-action-btn" data-pwp-open-drawer="<?php echo esc_attr((string) $track_id); ?>" data-pwp-drawer-mode="details">

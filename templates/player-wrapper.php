@@ -19,6 +19,7 @@ defined('ABSPATH') || exit;
 
 $general      = $settings['general'];
 $is_single    = (int) ($args['id'] ?? 0) > 0;
+$is_playlist  = is_array($playlist ?? null) && !empty($playlist['id']);
 $theme_class  = 'pwp-theme-' . sanitize_html_class((string) ($args['tema'] ?? 'dark'));
 $view_class   = 'pwp-view-' . sanitize_html_class((string) ($args['vista'] ?? 'grid'));
 $tracks       = $data['tracks'] ?? [];
@@ -37,7 +38,48 @@ $sticky_on    = !empty($general['sticky_player']);
     data-paged="1"
     data-max-pages="<?php echo esc_attr((string) $max_pages); ?>"
 >
-    <?php if (!$is_single) : ?>
+    <?php if ($is_playlist) : ?>
+        <header id="pwp-playlist-<?php echo esc_attr((string) $playlist['id']); ?>" class="pwp-playlist-hero" data-pwp-playlist-id="<?php echo esc_attr((string) $playlist['id']); ?>">
+            <?php if (!empty($playlist['cover'])) : ?>
+                <img src="<?php echo esc_url((string) $playlist['cover']); ?>" alt="<?php echo esc_attr((string) $playlist['title']); ?>" class="pwp-playlist-hero__cover" />
+            <?php else : ?>
+                <div class="pwp-playlist-hero__cover pwp-card__cover--placeholder" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+                </div>
+            <?php endif; ?>
+
+            <div class="pwp-playlist-hero__body">
+                <span class="pwp-playlist-hero__label"><?php esc_html_e('PLAYLIST', 'podcastwp'); ?></span>
+                <h2 class="pwp-playlist-hero__title"><?php echo esc_html((string) $playlist['title']); ?></h2>
+                <?php if (!empty($playlist['description'])) : ?>
+                    <p class="pwp-playlist-hero__desc"><?php echo esc_html((string) $playlist['description']); ?></p>
+                <?php endif; ?>
+                <div class="pwp-playlist-hero__meta">
+                    <span><?php echo esc_html(sprintf(_n('%d pista', '%d pistas', (int) $playlist['trackCount'], 'podcastwp'), (int) $playlist['trackCount'])); ?></span>
+                    <span>·</span>
+                    <span title="<?php esc_attr_e('Vistas de la playlist', 'podcastwp'); ?>">👁 <strong data-pwp-pl-count="view"><?php echo esc_html((string) ($playlist['stats']['view'] ?? 0)); ?></strong></span>
+                    <span title="<?php esc_attr_e('Veces compartida', 'podcastwp'); ?>">↗ <strong data-pwp-pl-count="share"><?php echo esc_html((string) ($playlist['stats']['share'] ?? 0)); ?></strong></span>
+                </div>
+                <div class="pwp-playlist-hero__actions">
+                    <button type="button" class="pwp-btn-play-all" data-pwp-play-playlist>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <span><?php esc_html_e('Reproducir todo', 'podcastwp'); ?></span>
+                    </button>
+                    <button
+                        type="button"
+                        class="pwp-action-btn"
+                        data-pwp-share-playlist
+                        data-playlist-id="<?php echo esc_attr((string) $playlist['id']); ?>"
+                        data-playlist-title="<?php echo esc_attr((string) $playlist['title']); ?>"
+                        data-playlist-url="<?php echo esc_url((string) $playlist['shareUrl']); ?>"
+                    >
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                        <span><?php echo esc_html((string) ($general['text_share'] ?? 'Compartir')); ?></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+    <?php elseif (!$is_single) : ?>
         <header class="pwp-toolbar">
             <div class="pwp-filters" role="group" aria-label="<?php esc_attr_e('Filtrar audios por tipo', 'podcastwp'); ?>">
                 <button
@@ -99,7 +141,7 @@ $sticky_on    = !empty($general['sticky_player']);
         <?php echo \PodcastWP\Frontend\PlayerRenderer::renderCardsHtml($tracks, $settings); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
 
-    <?php if (!$is_single && $max_pages > 1) : ?>
+    <?php if (!$is_single && !$is_playlist && $max_pages > 1) : ?>
         <div class="pwp-pagination" data-pwp-pagination>
             <button type="button" class="pwp-btn pwp-btn--outline" data-pwp-load-more>
                 <?php esc_html_e('Cargar más audios', 'podcastwp'); ?>

@@ -201,6 +201,7 @@ final class Plugin
                 'enable_waveform'    => true,
                 'allow_download'     => true,
                 'autoplay_next'      => true,
+                'show_counters'      => true,
                 'speeds'             => ['0.75', '1', '1.25', '1.5', '2'],
                 'show_author'        => true,
                 'show_year'          => true,
@@ -235,6 +236,10 @@ final class Plugin
         $post_type = new AudioPostType();
         $post_type->register($this->loader);
 
+        if (class_exists('PodcastWP\\PostTypes\\PlaylistPostType')) {
+            (new \PodcastWP\PostTypes\PlaylistPostType())->register($this->loader);
+        }
+
         $taxonomies = new AudioTaxonomies();
         $taxonomies->register($this->loader);
 
@@ -250,6 +255,7 @@ final class Plugin
         $modules = [
             // Fase 2: Metaboxes y Campos Dinámicos.
             'PodcastWP\\MetaBoxes\\AudioMetaBox',
+            'PodcastWP\\MetaBoxes\\PlaylistMetaBox',
             'PodcastWP\\MetaBoxes\\CustomFieldsManager',
             // Fase 3: Admin (Ajustes, Autor, Import/Export).
             'PodcastWP\\Admin\\SettingsPage',

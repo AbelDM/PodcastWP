@@ -176,7 +176,7 @@
         if (
             target instanceof Node &&
             !activePopover.contains(target) &&
-            !(target instanceof Element && target.closest('[data-pwp-share-trigger], [data-pwp-sticky-share]'))
+            !(target instanceof Element && target.closest('[data-pwp-share-trigger], [data-pwp-sticky-share], [data-pwp-share-playlist]'))
         ) {
             closePopover();
         }

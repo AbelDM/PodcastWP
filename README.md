@@ -23,6 +23,7 @@ Plugin profesional, modular, rápido y sin dependencias externas pesadas para Wo
 
 ```text
 [podcastwp]
+[podcastwp playlist="123"]
 [podcastwp tipo="podcast" campana="temporada-1" vista="list" limite="12" orden="date_desc" tema="dark"]
 [podcastwp id="123"]
 ```

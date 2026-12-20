@@ -81,17 +81,22 @@ final class AudioAjaxController
         $audio_id   = isset($_POST['audio_id']) ? absint($_POST['audio_id']) : 0;
         $event_type = Validator::inList(
             isset($_POST['event_type']) ? wp_unslash($_POST['event_type']) : 'play',
-            ['play', 'download', 'share'],
+            ['view', 'play', 'download', 'share'],
             'play'
         );
 
-        if ($audio_id <= 0 || get_post_type($audio_id) !== AudioPostType::POST_TYPE || get_post_status($audio_id) !== 'publish') {
+        $post_type = get_post_type($audio_id);
+        if (
+            $audio_id <= 0
+            || !in_array($post_type, [AudioPostType::POST_TYPE, \PodcastWP\PostTypes\PlaylistPostType::POST_TYPE], true)
+            || get_post_status($audio_id) !== 'publish'
+        ) {
             wp_send_json_error(['message' => __('Audio inválido.', 'podcastwp')], 400);
         }
 
-        self::recordEvent($audio_id, $event_type);
+        $recorded = self::recordEvent($audio_id, $event_type);
 
-        wp_send_json_success(['recorded' => true]);
+        wp_send_json_success(['recorded' => $recorded]);
     }
 
     /**
@@ -105,15 +110,17 @@ final class AudioAjaxController
         $ip_hash = Validator::hashClientIp();
         $now     = current_time('mysql');
 
-        // Deduplicación suave de 15 segundos para evitar doble conteo accidental.
+        // Deduplicación suave: 60s para vistas y 15s para play/download/share.
+        $window = $event_type === 'view' ? 60 : 15;
         // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $recent = $wpdb->get_var(
             $wpdb->prepare(
-                "SELECT id FROM `{$table}` WHERE audio_id = %d AND event_type = %s AND ip_hash = %s AND created_at >= DATE_SUB(%s, INTERVAL 15 SECOND) LIMIT 1",
+                "SELECT id FROM `{$table}` WHERE audio_id = %d AND event_type = %s AND ip_hash = %s AND created_at >= DATE_SUB(%s, INTERVAL %d SECOND) LIMIT 1",
                 $audio_id,
                 $event_type,
                 $ip_hash,
-                $now
+                $now,
+                $window
             )
         );
 

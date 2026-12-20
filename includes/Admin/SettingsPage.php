@@ -205,7 +205,7 @@ final class SettingsPage
             <div class="pwp-admin-header">
                 <div>
                     <h1>
-                        <span class="dashicons dashicons-format-audio" aria-hidden="true"></span>
+                        <img src="<?php echo esc_url(PWP_PLUGIN_URL . 'assets/images/plugin-icon.svg'); ?>" alt="PodcastWP" width="32" height="32" style="border-radius:8px;" />
                         <?php esc_html_e('PodcastWP — Ajustes', 'podcastwp'); ?>
                     </h1>
                     <p class="pwp-admin-header__subtitle">
@@ -479,6 +479,11 @@ final class SettingsPage
             <label class="pwp-checkbox-card">
                 <input type="checkbox" name="pwp_settings[player][autoplay_next]" value="1" <?php checked(!empty($p['autoplay_next']), true); ?> />
                 <span><?php esc_html_e('Reproducir automáticamente la siguiente pista', 'podcastwp'); ?></span>
+            </label>
+
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[player][show_counters]" value="1" <?php checked(!empty($p['show_counters']), true); ?> />
+                <span><?php esc_html_e('Mostrar contadores públicos (Vistas, Reproducciones, Descargas, Compartidos)', 'podcastwp'); ?></span>
             </label>
         </div>
 
@@ -876,6 +881,7 @@ final class SettingsPage
             'enable_waveform'    => Validator::bool($in['enable_waveform'] ?? false),
             'allow_download'     => Validator::bool($in['allow_download'] ?? false),
             'autoplay_next'      => Validator::bool($in['autoplay_next'] ?? false),
+            'show_counters'      => Validator::bool($in['show_counters'] ?? false),
             'speeds'             => array_values(array_unique($speeds)),
             'show_author'        => Validator::bool($in['show_author'] ?? false),
             'show_year'          => Validator::bool($in['show_year'] ?? false),

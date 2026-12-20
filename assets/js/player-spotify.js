@@ -30,7 +30,7 @@
         return h > 0 ? `${pad(h)}:${pad(m)}:${pad(rem)}` : `${pad(m)}:${pad(rem)}`;
     };
 
-    const trackAnalytics = (audioId, eventType) => {
+    const trackAnalytics = (audioId, eventType, onRecorded = null) => {
         if (!config.ajaxUrl || !config.nonce || !audioId) return;
         const body = new URLSearchParams({
             action: 'pwp_track_event',
@@ -43,7 +43,14 @@
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
             body: body.toString(),
-        }).catch(() => {});
+        })
+            .then((r) => r.json())
+            .then((json) => {
+                if (json && json.success && json.data && json.data.recorded && typeof onRecorded === 'function') {
+                    onRecorded();
+                }
+            })
+            .catch(() => {});
     };
 
     class PodcastWPApp {
@@ -55,6 +62,7 @@
             this.trackOrder = [];
             this.waveforms = new Map();
             this.playedTracked = new Set();
+            this.viewedTracked = new Set();
 
             this.audio = new Audio();
             this.audio.preload = 'metadata';
@@ -83,6 +91,7 @@
 
             this.loadInitialTracks();
             this.initWaveforms();
+            this.initViewObserver();
             this.bindAudioEvents();
             this.bindUiEvents();
             this.bindKeyboardShortcuts();
@@ -135,6 +144,62 @@
                 });
                 this.waveforms.set(trackId, wf);
             });
+        }
+
+        incrementCardCounter(trackId, metric) {
+            const card = this.root.querySelector(`[data-pwp-card][data-track-id="${trackId}"]`);
+            if (!card) return;
+            const el = card.querySelector(`[data-pwp-count="${metric}"]`);
+            if (el) {
+                const current = parseInt(el.textContent || '0', 10) || 0;
+                el.textContent = String(current + 1);
+            }
+        }
+
+        incrementPlaylistCounter(metric) {
+            const el = this.root.querySelector(`[data-pwp-pl-count="${metric}"]`);
+            if (el) {
+                const current = parseInt(el.textContent || '0', 10) || 0;
+                el.textContent = String(current + 1);
+            }
+        }
+
+        initViewObserver() {
+            const plHero = this.root.querySelector('[data-pwp-playlist-id]');
+            if (plHero) {
+                const plId = Number(plHero.getAttribute('data-pwp-playlist-id') || 0);
+                if (plId && !this.viewedTracked.has(`pl_${plId}`)) {
+                    this.viewedTracked.add(`pl_${plId}`);
+                    trackAnalytics(plId, 'view', () => this.incrementPlaylistCounter('view'));
+                }
+            }
+
+            const cards = this.root.querySelectorAll('[data-pwp-card]');
+            if (!cards.length) return;
+
+            const recordCardView = (card) => {
+                const id = Number(card.getAttribute('data-track-id') || 0);
+                if (!id || this.viewedTracked.has(id)) return;
+                this.viewedTracked.add(id);
+                trackAnalytics(id, 'view', () => this.incrementCardCounter(id, 'view'));
+            };
+
+            if ('IntersectionObserver' in window) {
+                const io = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                recordCardView(entry.target);
+                                io.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    { threshold: 0.35 }
+                );
+                cards.forEach((c) => io.observe(c));
+            } else {
+                cards.forEach(recordCardView);
+            }
         }
 
         bindAudioEvents() {
@@ -259,7 +324,7 @@
             // Registrar reproducción en analítica una sola vez por sesión/pista.
             if (!this.playedTracked.has(trackId)) {
                 this.playedTracked.add(trackId);
-                trackAnalytics(trackId, 'play');
+                trackAnalytics(trackId, 'play', () => this.incrementCardCounter(trackId, 'play'));
             }
 
             this.updateStickyTrack(track);
@@ -458,6 +523,7 @@
                 }
 
                 this.initWaveforms();
+                this.initViewObserver();
                 this.syncPlayingState(!this.audio.paused);
             } catch {
                 // Error de red silencioso.
@@ -516,25 +582,50 @@
                     return;
                 }
 
+                // Reproducir toda la playlist
+                if (target.closest('[data-pwp-play-playlist]')) {
+                    if (this.trackOrder.length) {
+                        this.playTrack(this.trackOrder[0]);
+                    }
+                    return;
+                }
+
+                // Compartir playlist completa
+                const sharePlBtn = target.closest('[data-pwp-share-playlist]');
+                if (sharePlBtn instanceof HTMLElement && window.PodcastWPShare) {
+                    const plId = Number(sharePlBtn.dataset.playlistId || 0);
+                    const plObj = {
+                        id: plId,
+                        title: sharePlBtn.dataset.playlistTitle || document.title,
+                        shareUrl: sharePlBtn.dataset.playlistUrl || window.location.href,
+                    };
+                    window.PodcastWPShare.open(sharePlBtn, plObj, config, (id) => {
+                        trackAnalytics(id, 'share', () => this.incrementPlaylistCounter('share'));
+                    });
+                    return;
+                }
+
                 // Compartir (tarjeta o sticky)
                 const shareBtn = target.closest('[data-pwp-share-trigger]');
                 if (shareBtn instanceof HTMLElement && window.PodcastWPShare) {
                     const track = this.tracks.get(Number(shareBtn.getAttribute('data-pwp-share-trigger')));
                     if (track) {
-                        window.PodcastWPShare.open(shareBtn, track, config, (id) =>
-                            trackAnalytics(id, 'share')
-                        );
+                        window.PodcastWPShare.open(shareBtn, track, config, (id) => {
+                            trackAnalytics(id, 'share', () => this.incrementCardCounter(id, 'share'));
+                        });
                     }
                     return;
                 }
 
-                // Descarga externa Google Drive (registrar analítica)
+                // Descarga (local o externa Google Drive)
                 const dlLink = target.closest('[data-pwp-download]');
                 if (dlLink) {
                     const dlId = Number(dlLink.getAttribute('data-pwp-download'));
                     const track = this.tracks.get(dlId);
                     if (track && track.isExternalDrive) {
-                        trackAnalytics(dlId, 'download');
+                        trackAnalytics(dlId, 'download', () => this.incrementCardCounter(dlId, 'download'));
+                    } else if (dlId) {
+                        this.incrementCardCounter(dlId, 'download');
                     }
                     return;
                 }

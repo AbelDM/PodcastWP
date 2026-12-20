@@ -444,6 +444,203 @@
         });
     };
 
+    /**
+     * Inicializa el constructor de Playlists (subida en grupo, enlaces en lote y reordenamiento).
+     */
+    const initPlaylistBuilder = () => {
+        const builder = document.querySelector('[data-pwp-playlist-builder]');
+        if (!builder) return;
+
+        const plConfig = window.pwpPlaylistConfig || { ajaxUrl: '', nonce: '', i18n: {} };
+        const list = document.getElementById('pwp_playlist_tracks_list');
+        const bulkLocalBtn = document.getElementById('pwp_playlist_bulk_local_btn');
+        const bulkLinksBtn = document.getElementById('pwp_playlist_bulk_links_btn');
+        const linksInput = document.getElementById('pwp_playlist_bulk_links_input');
+        const existingSelect = document.getElementById('pwp_playlist_existing_select');
+        const addExistingBtn = document.getElementById('pwp_playlist_add_existing_btn');
+        const statusEl = document.getElementById('pwp_playlist_status');
+
+        if (!list) return;
+
+        const setStatus = (msg) => {
+            if (statusEl) statusEl.textContent = msg;
+        };
+
+        const appendTrackRow = (track) => {
+            if (!track || !track.id) return;
+            if (list.querySelector(`.pwp-playlist-item[data-track-id="${track.id}"]`)) {
+                return;
+            }
+            const empty = list.querySelector('.pwp-playlist-empty');
+            if (empty) empty.remove();
+
+            const row = document.createElement('div');
+            row.className = 'pwp-playlist-item';
+            row.setAttribute('data-track-id', String(track.id));
+
+            const sourceBadge = track.source === 'gdrive' ? 'Google Drive' : 'Local';
+            const editHtml = track.editUrl
+                ? `<a href="${track.editUrl}" target="_blank" class="button button-small">Editar</a>`
+                : '';
+
+            row.innerHTML = `
+                <input type="hidden" name="pwp_playlist_tracks[]" value="${Number(track.id)}" />
+                <div class="pwp-playlist-item__info">
+                    <strong></strong>
+                    <span class="pwp-badge pwp-badge--muted">${sourceBadge}</span>
+                    ${track.duration ? `<span class="pwp-hint">${track.duration}</span>` : ''}
+                </div>
+                <div class="pwp-builder-row__actions">
+                    ${editHtml}
+                    <button type="button" class="button button-small" data-pwp-pl-move="up" title="Subir">↑</button>
+                    <button type="button" class="button button-small" data-pwp-pl-move="down" title="Bajar">↓</button>
+                    <button type="button" class="button button-small button-link-delete" data-pwp-pl-remove title="Quitar">✕</button>
+                </div>
+            `;
+            const strong = row.querySelector('strong');
+            if (strong) strong.textContent = track.title || `#${track.id}`;
+            list.appendChild(row);
+        };
+
+        // 1. Subida / selección múltiple desde wp.media
+        if (bulkLocalBtn) {
+            let multiFrame = null;
+            bulkLocalBtn.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (!window.wp || !window.wp.media) return;
+
+                if (!multiFrame) {
+                    multiFrame = window.wp.media({
+                        title: plConfig.i18n.mediaTitle || 'Seleccionar múltiples audios',
+                        button: { text: plConfig.i18n.mediaButton || 'Añadir audios' },
+                        library: { type: 'audio' },
+                        multiple: true,
+                    });
+
+                    multiFrame.on('select', async () => {
+                        const selection = multiFrame.state().get('selection');
+                        const items = [];
+                        selection.each((att) => {
+                            const data = att.toJSON();
+                            items.push({
+                                id: data.id,
+                                title: data.title || data.filename || '',
+                                duration: data.fileLength || '',
+                            });
+                        });
+
+                        if (!items.length || !plConfig.ajaxUrl) return;
+                        setStatus(plConfig.i18n.processing || 'Procesando pistas...');
+
+                        const body = new URLSearchParams({
+                            action: 'pwp_playlist_bulk_local',
+                            nonce: plConfig.nonce,
+                            attachments: JSON.stringify(items),
+                        });
+
+                        try {
+                            const res = await fetch(plConfig.ajaxUrl, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                                body: body.toString(),
+                            });
+                            const json = await res.json();
+                            if (json && json.success && json.data) {
+                                (json.data.tracks || []).forEach(appendTrackRow);
+                                const errCount = (json.data.errors || []).length;
+                                setStatus(
+                                    errCount > 0
+                                        ? `${(json.data.tracks || []).length} añadidos, ${errCount} omitidos.`
+                                        : `${(json.data.tracks || []).length} pistas añadidas.`
+                                );
+                            }
+                        } catch {
+                            setStatus(plConfig.i18n.errorGeneric || 'Error al procesar.');
+                        }
+                    });
+                }
+                multiFrame.open();
+            });
+        }
+
+        // 2. Añadir audio existente
+        if (addExistingBtn && existingSelect instanceof HTMLSelectElement) {
+            addExistingBtn.addEventListener('click', () => {
+                const opt = existingSelect.options[existingSelect.selectedIndex];
+                const id = Number(existingSelect.value || 0);
+                if (!id || !opt) return;
+                appendTrackRow({
+                    id,
+                    title: opt.dataset.title || opt.textContent,
+                    source: opt.dataset.source || 'local',
+                    duration: opt.dataset.duration || '',
+                });
+                existingSelect.value = '';
+            });
+        }
+
+        // 3. Añadir múltiples enlaces de Google Drive
+        if (bulkLinksBtn && linksInput instanceof HTMLTextAreaElement) {
+            bulkLinksBtn.addEventListener('click', async () => {
+                const raw = linksInput.value.trim();
+                if (!raw) {
+                    setStatus(plConfig.i18n.emptyLinks || 'Pega al menos un enlace.');
+                    return;
+                }
+                if (!plConfig.ajaxUrl) return;
+
+                setStatus(plConfig.i18n.processing || 'Procesando enlaces...');
+                const body = new URLSearchParams({
+                    action: 'pwp_playlist_bulk_links',
+                    nonce: plConfig.nonce,
+                    links: raw,
+                });
+
+                try {
+                    const res = await fetch(plConfig.ajaxUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                        body: body.toString(),
+                    });
+                    const json = await res.json();
+                    if (json && json.success && json.data) {
+                        (json.data.tracks || []).forEach(appendTrackRow);
+                        linksInput.value = '';
+                        const errs = json.data.errors || [];
+                        setStatus(
+                            errs.length
+                                ? `${(json.data.tracks || []).length} añadidos. Avisos: ${errs.join(' | ')}`
+                                : `${(json.data.tracks || []).length} enlaces añadidos correctamente.`
+                        );
+                    }
+                } catch {
+                    setStatus(plConfig.i18n.errorGeneric || 'Error al procesar enlaces.');
+                }
+            });
+        }
+
+        // Reordenar y quitar pistas de la playlist
+        list.addEventListener('click', (event) => {
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            const row = target.closest('.pwp-playlist-item');
+            if (!row) return;
+
+            if (target.hasAttribute('data-pwp-pl-remove')) {
+                row.remove();
+                return;
+            }
+            const dir = target.getAttribute('data-pwp-pl-move');
+            if (dir === 'up' && row.previousElementSibling) {
+                list.insertBefore(row, row.previousElementSibling);
+            } else if (dir === 'down' && row.nextElementSibling) {
+                list.insertBefore(row.nextElementSibling, row);
+            }
+        });
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         initMetaboxTabs();
         initSourceSelector();
@@ -451,5 +648,6 @@
         initDriveValidator();
         initCustomFieldsBuilder();
         initColorPickerLabels();
+        initPlaylistBuilder();
     });
 })();

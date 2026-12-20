@@ -14,6 +14,7 @@ namespace PodcastWP\Frontend;
 
 use PodcastWP\Core\Loader;
 use PodcastWP\PostTypes\AudioPostType;
+use PodcastWP\PostTypes\PlaylistPostType;
 
 defined('ABSPATH') || exit;
 
@@ -52,13 +53,14 @@ final class Shortcode
 
         $merged = shortcode_atts(
             [
-                'tipo'    => '',
-                'campana' => '',
-                'vista'   => '',
-                'limite'  => '',
-                'orden'   => 'date_desc',
-                'id'      => 0,
-                'tema'    => '',
+                'tipo'     => '',
+                'campana'  => '',
+                'vista'    => '',
+                'limite'   => '',
+                'orden'    => 'date_desc',
+                'id'       => 0,
+                'playlist' => 0,
+                'tema'     => '',
             ],
             $atts,
             self::TAG
@@ -74,15 +76,11 @@ final class Shortcode
     }
 
     /**
-     * Muestra automáticamente el reproductor en la página individual de un pwp_audio.
+     * Muestra automáticamente el reproductor en la página individual de un pwp_audio o pwp_playlist.
      */
     public function appendSingleAudioPlayer(string $content): string
     {
-        if (!is_singular(AudioPostType::POST_TYPE) || !in_the_loop() || !is_main_query()) {
-            return $content;
-        }
-
-        if (has_shortcode($content, self::TAG)) {
+        if (!in_the_loop() || !is_main_query() || has_shortcode($content, self::TAG)) {
             return $content;
         }
 
@@ -91,6 +89,14 @@ final class Shortcode
             return $content;
         }
 
-        return PlayerRenderer::render(['id' => $post_id]) . $content;
+        if (is_singular(AudioPostType::POST_TYPE)) {
+            return PlayerRenderer::render(['id' => $post_id]) . $content;
+        }
+
+        if (is_singular(PlaylistPostType::POST_TYPE)) {
+            return PlayerRenderer::render(['playlist' => $post_id, 'vista' => 'compact']) . $content;
+        }
+
+        return $content;
     }
 }

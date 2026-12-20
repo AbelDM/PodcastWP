@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace PodcastWP\Frontend;
 
+use PodcastWP\Core\Activator;
 use PodcastWP\Core\Plugin;
 use PodcastWP\MetaBoxes\AudioMetaBox;
+use PodcastWP\MetaBoxes\PlaylistMetaBox;
 use PodcastWP\PostTypes\AudioPostType;
 use PodcastWP\PostTypes\AudioTaxonomies;
+use PodcastWP\PostTypes\PlaylistPostType;
 use PodcastWP\Security\NonceGuard;
 use PodcastWP\Security\Validator;
 
@@ -51,7 +54,13 @@ final class PlayerRenderer
         $general  = $settings['general'];
         $appear   = $settings['appearance'];
 
-        $args = self::normalizeAttributes($atts, $general, $appear);
+        $args     = self::normalizeAttributes($atts, $general, $appear);
+        $playlist = null;
+
+        if ((int) $args['playlist'] > 0) {
+            $playlist = self::buildPlaylistData((int) $args['playlist']);
+        }
+
         $data = self::queryTracks($args);
 
         $types = get_terms([
@@ -124,7 +133,22 @@ final class PlayerRenderer
             'order'          => self::mapOrderDirection((string) $args['orden']),
         ];
 
-        if ((int) $args['id'] > 0) {
+        if ((int) $args['playlist'] > 0) {
+            $track_ids = PlaylistMetaBox::getPlaylistTrackIds((int) $args['playlist']);
+            if ($track_ids === []) {
+                return [
+                    'tracks'    => [],
+                    'total'     => 0,
+                    'max_pages' => 1,
+                    'paged'     => 1,
+                ];
+            }
+
+            $query_args['post__in']       = $track_ids;
+            $query_args['orderby']        = 'post__in';
+            $query_args['posts_per_page'] = count($track_ids);
+            $query_args['paged']          = 1;
+        } elseif ((int) $args['id'] > 0) {
             $query_args['p']              = (int) $args['id'];
             $query_args['posts_per_page'] = 1;
         } else {
@@ -160,9 +184,12 @@ final class PlayerRenderer
         $tracks = [];
 
         if ($query->have_posts()) {
+            $post_ids    = array_map(static fn (\WP_Post $p): int => $p->ID, array_filter($query->posts, static fn ($p): bool => $p instanceof \WP_Post));
+            $batch_stats = self::getBatchStats($post_ids);
+
             foreach ($query->posts as $post) {
                 if ($post instanceof \WP_Post) {
-                    $tracks[] = self::buildTrackData($post);
+                    $tracks[] = self::buildTrackData($post, $batch_stats[$post->ID] ?? null);
                 }
             }
         }
@@ -176,11 +203,85 @@ final class PlayerRenderer
     }
 
     /**
+     * Construye los datos de cabecera de una Playlist.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function buildPlaylistData(int $playlist_id): ?array
+    {
+        $post = get_post($playlist_id);
+        if (!$post instanceof \WP_Post || $post->post_type !== PlaylistPostType::POST_TYPE || $post->post_status !== 'publish') {
+            return null;
+        }
+
+        $cover     = get_the_post_thumbnail_url($playlist_id, 'medium_large');
+        $track_ids = PlaylistMetaBox::getPlaylistTrackIds($playlist_id);
+        $stats_map = self::getBatchStats([$playlist_id]);
+        $current   = is_singular() ? (string) get_permalink() : home_url(add_query_arg([]));
+
+        return [
+            'id'          => $playlist_id,
+            'title'       => get_the_title($playlist_id),
+            'description' => wp_strip_all_tags($post->post_excerpt !== '' ? $post->post_excerpt : $post->post_content),
+            'cover'       => is_string($cover) ? $cover : '',
+            'trackCount'  => count($track_ids),
+            'shareUrl'    => rtrim($current, '#') . '#pwp-playlist-' . $playlist_id,
+            'stats'       => $stats_map[$playlist_id] ?? ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0],
+        ];
+    }
+
+    /**
+     * Obtiene contadores (view, play, download, share) en una sola consulta SQL preparada.
+     *
+     * @param array<int, int> $ids Lista de IDs de audio/playlist.
+     * @return array<int, array{view: int, play: int, download: int, share: int}>
+     */
+    public static function getBatchStats(array $ids): array
+    {
+        global $wpdb;
+
+        $clean_ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $i): bool => $i > 0)));
+        if ($clean_ids === []) {
+            return [];
+        }
+
+        $map = [];
+        foreach ($clean_ids as $id) {
+            $map[$id] = ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0];
+        }
+
+        $table        = Activator::getAnalyticsTableName();
+        $placeholders = implode(',', array_fill(0, count($clean_ids), '%d'));
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT audio_id, event_type, COUNT(id) AS total FROM `{$table}` WHERE audio_id IN ({$placeholders}) AND event_type IN ('view','play','download','share') GROUP BY audio_id, event_type",
+                ...$clean_ids
+            ),
+            ARRAY_A
+        );
+
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                $aid  = (int) ($row['audio_id'] ?? 0);
+                $type = (string) ($row['event_type'] ?? '');
+                if (isset($map[$aid][$type])) {
+                    $map[$aid][$type] = (int) ($row['total'] ?? 0);
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * Construye la estructura normalizada y escapable de una pista de audio.
      *
+     * @param \WP_Post                                                  $post  Post pwp_audio.
+     * @param array{view: int, play: int, download: int, share: int}|null $stats Contadores precargados.
      * @return array<string, mixed>
      */
-    public static function buildTrackData(\WP_Post $post): array
+    public static function buildTrackData(\WP_Post $post, ?array $stats = null): array
     {
         $post_id  = $post->ID;
         $meta     = AudioMetaBox::getAudioMeta($post_id);
@@ -297,6 +398,7 @@ final class PlayerRenderer
             'customFields'    => !empty($player['show_custom_fields']) ? $meta['custom_fields'] : [],
             'types'           => $types,
             'campaigns'       => $campaigns,
+            'stats'           => $stats ?? (self::getBatchStats([$post_id])[$post_id] ?? ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0]),
         ];
     }
 
@@ -348,8 +450,9 @@ final class PlayerRenderer
             'vista'   => Validator::inList($atts['vista'] ?? ($general['default_view'] ?? 'grid'), ['grid', 'list', 'compact'], 'grid'),
             'limite'  => Validator::intRange($atts['limite'] ?? ($general['per_page'] ?? 12), 1, 100, 12),
             'orden'   => Validator::inList($atts['orden'] ?? 'date_desc', ['date_desc', 'date_asc', 'title_asc', 'title_desc'], 'date_desc'),
-            'id'      => isset($atts['id']) ? absint($atts['id']) : 0,
-            'tema'    => Validator::inList($atts['tema'] ?? ($appear['theme_mode'] ?? 'dark'), ['dark', 'light', 'auto'], 'dark'),
+            'id'       => isset($atts['id']) ? absint($atts['id']) : 0,
+            'playlist' => isset($atts['playlist']) ? absint($atts['playlist']) : 0,
+            'tema'     => Validator::inList($atts['tema'] ?? ($appear['theme_mode'] ?? 'dark'), ['dark', 'light', 'auto'], 'dark'),
             'search'  => Validator::text($atts['search'] ?? '', 120),
             'paged'   => Validator::intRange($atts['paged'] ?? 1, 1, 999, 1),
         ];

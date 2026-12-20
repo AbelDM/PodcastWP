@@ -110,7 +110,13 @@ final class AnalyticsPage
             </nav>
 
             <!-- KPIs -->
-            <div class="pwp-grid-fields pwp-grid-fields--4" style="margin-bottom:20px;">
+            <div class="pwp-grid-fields pwp-grid-fields--5" style="margin-bottom:20px;">
+                <div class="pwp-admin-card" style="margin:0;">
+                    <span class="pwp-hint"><?php esc_html_e('Vistas', 'podcastwp'); ?></span>
+                    <div style="font-size:28px;font-weight:800;margin-top:6px;color:#f59e0b;">
+                        <?php echo esc_html(number_format_i18n($summary['view'])); ?>
+                    </div>
+                </div>
                 <div class="pwp-admin-card" style="margin:0;">
                     <span class="pwp-hint"><?php esc_html_e('Reproducciones', 'podcastwp'); ?></span>
                     <div style="font-size:28px;font-weight:800;margin-top:6px;color:#1db954;">
@@ -130,7 +136,7 @@ final class AnalyticsPage
                     </div>
                 </div>
                 <div class="pwp-admin-card" style="margin:0;">
-                    <span class="pwp-hint"><?php esc_html_e('Audios con actividad', 'podcastwp'); ?></span>
+                    <span class="pwp-hint"><?php esc_html_e('Audios activos', 'podcastwp'); ?></span>
                     <div style="font-size:28px;font-weight:800;margin-top:6px;">
                         <?php echo esc_html(number_format_i18n($summary['unique_audios'])); ?>
                     </div>
@@ -146,7 +152,8 @@ final class AnalyticsPage
                     <table class="widefat striped">
                         <thead>
                             <tr>
-                                <th><?php esc_html_e('Audio', 'podcastwp'); ?></th>
+                                <th><?php esc_html_e('Audio / Playlist', 'podcastwp'); ?></th>
+                                <th><?php esc_html_e('Vistas', 'podcastwp'); ?></th>
                                 <th><?php esc_html_e('Reproducciones', 'podcastwp'); ?></th>
                                 <th><?php esc_html_e('Descargas', 'podcastwp'); ?></th>
                                 <th><?php esc_html_e('Compartidos', 'podcastwp'); ?></th>
@@ -170,6 +177,7 @@ final class AnalyticsPage
                                             <strong><?php echo esc_html($title !== '' ? $title : '#' . $audio_id); ?></strong>
                                         <?php endif; ?>
                                     </td>
+                                    <td><?php echo esc_html(number_format_i18n((int) $row['views'])); ?></td>
                                     <td><?php echo esc_html(number_format_i18n((int) $row['plays'])); ?></td>
                                     <td><?php echo esc_html(number_format_i18n((int) $row['downloads'])); ?></td>
                                     <td><?php echo esc_html(number_format_i18n((int) $row['shares'])); ?></td>
@@ -201,6 +209,7 @@ final class AnalyticsPage
                                 $aid   = (int) $ev['audio_id'];
                                 $etype = (string) $ev['event_type'];
                                 $label = match ($etype) {
+                                    'view'     => __('Vista', 'podcastwp'),
                                     'download' => __('Descarga', 'podcastwp'),
                                     'share'    => __('Compartido', 'podcastwp'),
                                     default    => __('Reproducción', 'podcastwp'),
@@ -254,7 +263,7 @@ final class AnalyticsPage
         // BOM UTF-8 para compatibilidad directa con Microsoft Excel.
         fwrite($output, "\xEF\xBB\xBF");
 
-        fputcsv($output, ['ID', 'Audio', 'Reproducciones', 'Descargas', 'Compartidos', 'Ultima Actividad']);
+        fputcsv($output, ['ID', 'Audio', 'Vistas', 'Reproducciones', 'Descargas', 'Compartidos', 'Ultima Actividad']);
 
         foreach ($rows as $row) {
             $audio_id = (int) $row['audio_id'];
@@ -263,6 +272,7 @@ final class AnalyticsPage
             fputcsv($output, [
                 $audio_id,
                 $title,
+                (int) $row['views'],
                 (int) $row['plays'],
                 (int) $row['downloads'],
                 (int) $row['shares'],
@@ -313,6 +323,7 @@ final class AnalyticsPage
         }
 
         $stats = [
+            'view'          => 0,
             'play'          => 0,
             'download'      => 0,
             'share'         => 0,
@@ -348,6 +359,7 @@ final class AnalyticsPage
             $results = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT audio_id,
+                        SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END) AS views,
                         SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays,
                         SUM(CASE WHEN event_type = 'download' THEN 1 ELSE 0 END) AS downloads,
                         SUM(CASE WHEN event_type = 'share' THEN 1 ELSE 0 END) AS shares,
@@ -355,7 +367,7 @@ final class AnalyticsPage
                     FROM `{$table}`
                     WHERE created_at >= %s
                     GROUP BY audio_id
-                    ORDER BY plays DESC, downloads DESC
+                    ORDER BY plays DESC, views DESC, downloads DESC
                     LIMIT %d",
                     $since,
                     $limit
@@ -367,13 +379,14 @@ final class AnalyticsPage
             $results = $wpdb->get_results(
                 $wpdb->prepare(
                     "SELECT audio_id,
+                        SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END) AS views,
                         SUM(CASE WHEN event_type = 'play' THEN 1 ELSE 0 END) AS plays,
                         SUM(CASE WHEN event_type = 'download' THEN 1 ELSE 0 END) AS downloads,
                         SUM(CASE WHEN event_type = 'share' THEN 1 ELSE 0 END) AS shares,
                         MAX(created_at) AS last_event
                     FROM `{$table}`
                     GROUP BY audio_id
-                    ORDER BY plays DESC, downloads DESC
+                    ORDER BY plays DESC, views DESC, downloads DESC
                     LIMIT %d",
                     $limit
                 ),
