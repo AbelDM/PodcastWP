@@ -1,9 +1,9 @@
 <?php
 /**
- * Shortcode [podcastwp] y renderizado automático en vista individual de pwp_audio.
+ * Shortcode [podcastwp] — único punto de renderizado para no afectar al tema instalado.
  *
  * Atributos soportados:
- * tipo, campana, vista, limite, orden, id, tema
+ * tipo, campana, vista, limite, orden, id, playlist, tema
  *
  * @package PodcastWP\Frontend
  */
@@ -13,25 +13,22 @@ declare(strict_types=1);
 namespace PodcastWP\Frontend;
 
 use PodcastWP\Core\Loader;
-use PodcastWP\PostTypes\AudioPostType;
-use PodcastWP\PostTypes\PlaylistPostType;
 
 defined('ABSPATH') || exit;
 
 /**
- * Registra el shortcode [podcastwp] y el filtro para entradas individuales pwp_audio.
+ * Registra el shortcode [podcastwp] sin modificar plantillas ni filtros the_content del tema.
  */
 final class Shortcode
 {
     public const TAG = 'podcastwp';
 
     /**
-     * Registra el shortcode y el filtro de contenido individual.
+     * Registra el shortcode en init.
      */
     public function register(Loader $loader): void
     {
         $loader->addAction('init', $this, 'registerShortcode', 10, 0);
-        $loader->addFilter('the_content', $this, 'appendSingleAudioPlayer', 15, 1);
     }
 
     /**
@@ -73,30 +70,5 @@ final class Shortcode
         );
 
         return PlayerRenderer::render($filtered);
-    }
-
-    /**
-     * Muestra automáticamente el reproductor en la página individual de un pwp_audio o pwp_playlist.
-     */
-    public function appendSingleAudioPlayer(string $content): string
-    {
-        if (!in_the_loop() || !is_main_query() || has_shortcode($content, self::TAG)) {
-            return $content;
-        }
-
-        $post_id = (int) get_the_ID();
-        if ($post_id <= 0) {
-            return $content;
-        }
-
-        if (is_singular(AudioPostType::POST_TYPE)) {
-            return PlayerRenderer::render(['id' => $post_id]) . $content;
-        }
-
-        if (is_singular(PlaylistPostType::POST_TYPE)) {
-            return PlayerRenderer::render(['playlist' => $post_id, 'vista' => 'compact']) . $content;
-        }
-
-        return $content;
     }
 }

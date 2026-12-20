@@ -87,6 +87,10 @@ final class PlayerRenderer
             include $template;
         }
 
+        if (!empty($settings['security']['enable_schema']) && !empty($data['tracks']) && class_exists('PodcastWP\\Frontend\\SchemaSEO')) {
+            echo SchemaSEO::renderTracksSchema($data['tracks']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        }
+
         return (string) ob_get_clean();
     }
 

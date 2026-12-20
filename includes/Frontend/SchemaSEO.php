@@ -139,6 +139,66 @@ final class SchemaSEO
     }
 
     /**
+     * Genera el script Schema JSON-LD (ItemList de PodcastEpisode / MusicRecording) para la galería del shortcode.
+     *
+     * @param array<int, array<string, mixed>> $tracks Pistas renderizadas por el shortcode.
+     */
+    public static function renderTracksSchema(array $tracks): string
+    {
+        if ($tracks === []) {
+            return '';
+        }
+
+        $items = [];
+        $pos   = 1;
+
+        foreach ($tracks as $track) {
+            $types  = array_column((array) ($track['types'] ?? []), 'slug');
+            $is_mus = in_array('musica', $types, true);
+
+            $item = [
+                '@type'    => $is_mus ? 'MusicRecording' : 'PodcastEpisode',
+                'position' => $pos,
+                'name'     => (string) ($track['title'] ?? ''),
+                'url'      => (string) ($track['shareUrl'] ?? home_url('/')),
+            ];
+
+            if (!empty($track['cover'])) {
+                $item['image'] = (string) $track['cover'];
+            }
+            if (!empty($track['author'])) {
+                $item[$is_mus ? 'byArtist' : 'author'] = [
+                    '@type' => $is_mus ? 'MusicGroup' : 'Person',
+                    'name'  => (string) $track['author'],
+                ];
+            }
+            $iso = self::toIso8601Duration((string) ($track['duration'] ?? ''));
+            if ($iso !== '') {
+                $item['duration'] = $iso;
+            }
+            if (!empty($track['streamUrl'])) {
+                $item['associatedMedia'] = [
+                    '@type'      => 'MediaObject',
+                    'contentUrl' => (string) $track['streamUrl'],
+                ];
+            }
+
+            $items[] = $item;
+            $pos++;
+        }
+
+        $schema = [
+            '@context'        => 'https://schema.org',
+            '@type'           => 'ItemList',
+            'itemListElement' => $items,
+        ];
+
+        return "\n<script type=\"application/ld+json\">" .
+            wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) .
+            "</script>\n";
+    }
+
+    /**
      * Convierte duración MM:SS o HH:MM:SS al formato ISO-8601 (ej. PT12M30S).
      */
     public static function toIso8601Duration(string $duration): string

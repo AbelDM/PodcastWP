@@ -15,12 +15,33 @@
     --pwp-radius: 12px;
 
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
     background: var(--pwp-bg);
     color: var(--pwp-text);
     border-radius: calc(var(--pwp-radius) + 4px);
     padding: 24px;
     box-sizing: border-box;
     position: relative;
+    isolation: isolate;
+    text-align: left;
+    margin: 0;
+}
+
+.pwp-app button,
+.pwp-app input,
+.pwp-app select {
+    font-family: inherit;
+    line-height: normal;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.pwp-app img {
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
 }
 
 .pwp-app *,

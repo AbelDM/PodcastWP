@@ -212,7 +212,16 @@ final class SettingsPage
                         <?php esc_html_e('Configura el reproductor estilo Spotify, paleta visual, campos dinámicos, SEO y seguridad.', 'podcastwp'); ?>
                     </p>
                 </div>
-                <span class="pwp-version-pill">v<?php echo esc_html(PWP_VERSION); ?></span>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <a
+                        href="<?php echo esc_url(\PodcastWP\Updater\GitHubUpdater::getManualCheckUrl(add_query_arg('tab', $active_tab, $base_url))); ?>"
+                        class="button button-secondary"
+                    >
+                        <span class="dashicons dashicons-update" aria-hidden="true" style="margin-top:3px;"></span>
+                        <?php esc_html_e('Buscar actualizaciones', 'podcastwp'); ?>
+                    </a>
+                    <span class="pwp-version-pill">v<?php echo esc_html(PWP_VERSION); ?></span>
+                </div>
             </div>
 
             <?php $this->renderNotice(); ?>

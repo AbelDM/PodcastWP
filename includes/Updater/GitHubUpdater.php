@@ -35,8 +35,10 @@ final class GitHubUpdater
         $loader->addFilter('plugins_api', $this, 'pluginInfoPopup', 20, 3);
         $loader->addFilter('upgrader_post_install', $this, 'normalizeInstalledDirectory', 10, 3);
         $loader->addAction('upgrader_process_complete', $this, 'purgeCacheOnUpgrade', 10, 2);
+        $loader->addFilter('plugin_action_links_' . PWP_PLUGIN_BASENAME, $this, 'addActionUpdateLink', 15, 1);
         $loader->addFilter('plugin_row_meta', $this, 'addCheckUpdateLink', 10, 2);
         $loader->addAction('admin_init', $this, 'handleManualUpdateCheck', 10, 0);
+        $loader->addAction('admin_notices', $this, 'renderUpdateCheckNotice', 10, 0);
     }
 
     /**
@@ -194,7 +196,40 @@ final class GitHubUpdater
     }
 
     /**
-     * Agrega enlace "Buscar actualizaciones" en la fila del plugin.
+     * Devuelve la URL firmada con nonce para ejecutar "Buscar actualizaciones".
+     */
+    public static function getManualCheckUrl(?string $redirect_to = null): string
+    {
+        $args = ['pwp_force_update_check' => '1'];
+        if ($redirect_to !== null && $redirect_to !== '') {
+            $args['pwp_redirect'] = rawurlencode($redirect_to);
+        }
+
+        return wp_nonce_url(
+            add_query_arg($args, admin_url('plugins.php')),
+            'pwp_force_update_check'
+        );
+    }
+
+    /**
+     * Agrega "Buscar actualizaciones" en los enlaces de acción principales de la lista de plugins.
+     *
+     * @param array<int, string> $links Enlaces actuales.
+     * @return array<int, string>
+     */
+    public function addActionUpdateLink(array $links): array
+    {
+        if (!NonceGuard::canManageOptions()) {
+            return $links;
+        }
+
+        $links[] = '<a href="' . esc_url(self::getManualCheckUrl()) . '">' . esc_html__('Buscar actualizaciones', 'podcastwp') . '</a>';
+
+        return $links;
+    }
+
+    /**
+     * Agrega enlace "Buscar actualizaciones" en los metadatos de la fila del plugin.
      *
      * @param array<int, string> $links Enlaces actuales.
      * @param string             $file  Archivo del plugin.
@@ -206,18 +241,13 @@ final class GitHubUpdater
             return $links;
         }
 
-        $check_url = wp_nonce_url(
-            admin_url('plugins.php?pwp_force_update_check=1'),
-            'pwp_force_update_check'
-        );
-
-        $links[] = '<a href="' . esc_url($check_url) . '">' . esc_html__('Buscar actualizaciones', 'podcastwp') . '</a>';
+        $links[] = '<a href="' . esc_url(self::getManualCheckUrl()) . '">' . esc_html__('Buscar actualizaciones', 'podcastwp') . '</a>';
 
         return $links;
     }
 
     /**
-     * Procesa la comprobación manual de actualizaciones desde la lista de plugins.
+     * Procesa la comprobación manual de actualizaciones y prepara un aviso claro de estado.
      */
     public function handleManualUpdateCheck(): void
     {
@@ -231,10 +261,81 @@ final class GitHubUpdater
 
         delete_transient(self::TRANSIENT_KEY);
         delete_site_transient('update_plugins');
+
+        $remote = $this->fetchRemoteManifest();
         wp_update_plugins();
 
-        wp_safe_redirect(admin_url('plugins.php?pwp_checked=1'));
+        if ($remote === null) {
+            $notice = [
+                'type'    => 'error',
+                'message' => __('No se pudo conectar con GitHub para buscar actualizaciones de PodcastWP. Intenta de nuevo en unos minutos.', 'podcastwp'),
+            ];
+        } else {
+            $remote_version = (string) ($remote['version'] ?? '');
+            if ($remote_version !== '' && version_compare(PWP_VERSION, $remote_version, '<')) {
+                $notice = [
+                    'type'    => 'warning',
+                    'message' => sprintf(
+                        /* translators: 1: nueva versión, 2: versión actual */
+                        __('¡Hay una nueva versión disponible de PodcastWP (v%1$s)! Actualmente tienes instalada la v%2$s. Puedes actualizar desde Plugins.', 'podcastwp'),
+                        $remote_version,
+                        PWP_VERSION
+                    ),
+                ];
+            } else {
+                $notice = [
+                    'type'    => 'success',
+                    'message' => sprintf(
+                        /* translators: %s: versión actual */
+                        __('PodcastWP está actualizado (v%s). No hay nuevas versiones disponibles.', 'podcastwp'),
+                        PWP_VERSION
+                    ),
+                ];
+            }
+        }
+
+        set_transient('pwp_update_check_notice_' . get_current_user_id(), $notice, 60);
+
+        $redirect = admin_url('plugins.php');
+        if (!empty($_GET['pwp_redirect'])) {
+            $candidate = esc_url_raw(rawurldecode((string) wp_unslash($_GET['pwp_redirect'])));
+            if ($candidate !== '' && str_starts_with($candidate, admin_url())) {
+                $redirect = $candidate;
+            }
+        }
+
+        wp_safe_redirect($redirect);
         exit;
+    }
+
+    /**
+     * Muestra el resultado de la comprobación manual de actualizaciones en wp-admin.
+     */
+    public function renderUpdateCheckNotice(): void
+    {
+        if (!NonceGuard::canManageOptions()) {
+            return;
+        }
+
+        $key    = 'pwp_update_check_notice_' . get_current_user_id();
+        $notice = get_transient($key);
+
+        if (!is_array($notice) || empty($notice['message'])) {
+            return;
+        }
+
+        delete_transient($key);
+
+        $type  = (string) ($notice['type'] ?? 'info');
+        $class = match ($type) {
+            'error'   => 'notice-error',
+            'warning' => 'notice-warning',
+            default   => 'notice-success',
+        };
+
+        echo '<div class="notice ' . esc_attr($class) . ' is-dismissible"><p><strong>PodcastWP:</strong> ' .
+            esc_html((string) $notice['message']) .
+            '</p></div>';
     }
 
     /**

@@ -140,7 +140,7 @@ final class Assets
         $custom    = trim((string) ($a['custom_css'] ?? ''));
 
         $css = sprintf(
-            ":root {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-radius: %dpx;\n}\n",
+            ".pwp-app {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-radius: %dpx;\n}\n",
             $primary,
             $bg,
             $card,

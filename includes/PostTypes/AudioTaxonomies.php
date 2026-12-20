@@ -88,13 +88,16 @@ final class AudioTaxonomies
             self::TAX_TYPE,
             [AudioPostType::POST_TYPE],
             [
-                'hierarchical'      => true,
-                'labels'            => $labels,
-                'show_ui'           => true,
-                'show_admin_column' => true,
-                'show_in_rest'      => true,
-                'query_var'         => true,
-                'rewrite'           => ['slug' => 'tipo-audio'],
+                'hierarchical'       => true,
+                'labels'             => $labels,
+                'public'             => false,
+                'publicly_queryable' => false,
+                'show_ui'            => true,
+                'show_admin_column'  => true,
+                'show_in_nav_menus'  => false,
+                'show_in_rest'       => true,
+                'query_var'          => false,
+                'rewrite'            => false,
             ]
         );
     }
@@ -122,13 +125,16 @@ final class AudioTaxonomies
             self::TAX_CAMPAIGN,
             [AudioPostType::POST_TYPE],
             [
-                'hierarchical'      => true,
-                'labels'            => $labels,
-                'show_ui'           => true,
-                'show_admin_column' => true,
-                'show_in_rest'      => true,
-                'query_var'         => true,
-                'rewrite'           => ['slug' => 'campana-audio'],
+                'hierarchical'       => true,
+                'labels'             => $labels,
+                'public'             => false,
+                'publicly_queryable' => false,
+                'show_ui'            => true,
+                'show_admin_column'  => true,
+                'show_in_nav_menus'  => false,
+                'show_in_rest'       => true,
+                'query_var'          => false,
+                'rewrite'            => false,
             ]
         );
     }
@@ -159,13 +165,16 @@ final class AudioTaxonomies
             self::TAX_TAG,
             [AudioPostType::POST_TYPE],
             [
-                'hierarchical'      => false,
-                'labels'            => $labels,
-                'show_ui'           => true,
-                'show_admin_column' => false,
-                'show_in_rest'      => true,
-                'query_var'         => true,
-                'rewrite'           => ['slug' => 'etiqueta-audio'],
+                'hierarchical'       => false,
+                'labels'             => $labels,
+                'public'             => false,
+                'publicly_queryable' => false,
+                'show_ui'            => true,
+                'show_admin_column'  => false,
+                'show_in_nav_menus'  => false,
+                'show_in_rest'       => true,
+                'query_var'          => false,
+                'rewrite'            => false,
             ]
         );
     }

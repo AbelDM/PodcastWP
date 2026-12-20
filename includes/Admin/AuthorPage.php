@@ -74,7 +74,16 @@ final class AuthorPage
                         <?php esc_html_e('Soporte técnico oficial, desarrollo a medida y documentación rápida de PodcastWP.', 'podcastwp'); ?>
                     </p>
                 </div>
-                <span class="pwp-version-pill">PodcastWP v<?php echo esc_html(PWP_VERSION); ?></span>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <a
+                        href="<?php echo esc_url(\PodcastWP\Updater\GitHubUpdater::getManualCheckUrl(admin_url('edit.php?post_type=' . AudioPostType::POST_TYPE . '&page=' . self::MENU_SLUG))); ?>"
+                        class="button button-secondary"
+                    >
+                        <span class="dashicons dashicons-update" aria-hidden="true" style="margin-top:3px;"></span>
+                        <?php esc_html_e('Buscar actualizaciones', 'podcastwp'); ?>
+                    </a>
+                    <span class="pwp-version-pill">PodcastWP v<?php echo esc_html(PWP_VERSION); ?></span>
+                </div>
             </div>
 
             <div class="pwp-author-grid">
