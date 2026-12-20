@@ -1475,11 +1475,13 @@ body.admin-bar .pwp-drawer {
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.pwp-yt-modal__title {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: #ffffff;
+.pwp-yt-modal h3.pwp-yt-modal__title {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    line-height: 1.35 !important;
+    color: #ffffff !important;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

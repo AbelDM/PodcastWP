@@ -658,26 +658,36 @@
     };
 
     /**
-     * Permite añadir intérpretes guardados previamente haciendo clic en los chips de sugerencia.
+     * Permite añadir intérpretes o integrantes de coros guardados previamente con un clic.
      */
     const initInterpreterChips = () => {
-        const textarea = document.getElementById('pwp_interpreters');
-        if (!(textarea instanceof HTMLTextAreaElement)) return;
+        const appendLineToTextarea = (textarea, name) => {
+            if (!(textarea instanceof HTMLTextAreaElement) || !name) return;
+            const lines = textarea.value
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .filter(Boolean);
+
+            if (!lines.includes(name)) {
+                lines.push(name);
+                textarea.value = lines.join('\n');
+            }
+        };
 
         document.querySelectorAll('[data-pwp-add-interpreter]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const name = (btn.getAttribute('data-pwp-add-interpreter') || '').trim();
-                if (!name) return;
+                appendLineToTextarea(
+                    document.getElementById('pwp_interpreters'),
+                    (btn.getAttribute('data-pwp-add-interpreter') || '').trim()
+                );
+            });
+        });
 
-                const lines = textarea.value
-                    .split(/\r?\n/)
-                    .map((l) => l.trim())
-                    .filter(Boolean);
-
-                if (!lines.includes(name)) {
-                    lines.push(name);
-                    textarea.value = lines.join('\n');
-                }
+        document.querySelectorAll('[data-pwp-add-chip]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-pwp-add-chip') || '';
+                const value = (btn.getAttribute('data-chip-value') || '').trim();
+                appendLineToTextarea(document.getElementById(targetId), value);
             });
         });
     };

@@ -410,6 +410,28 @@ final class PlayerRenderer
                 ];
             }
         }
+        if ($meta['choir'] !== '') {
+            $choir_lines = preg_split('/\r\n|\r|\n/', trim($meta['choir']));
+            if (is_array($choir_lines) && count($choir_lines) === 1 && str_contains($choir_lines[0], ',')) {
+                $choir_lines = explode(',', $choir_lines[0]);
+            }
+            $choir_items = is_array($choir_lines)
+                ? array_values(array_filter(array_map('trim', $choir_lines), static fn (string $v): bool => $v !== ''))
+                : [];
+
+            if (count($choir_items) > 1) {
+                $credits[] = [
+                    'label' => __('Coros', 'podcastwp'),
+                    'value' => implode(', ', $choir_items),
+                    'items' => $choir_items,
+                ];
+            } elseif (count($choir_items) === 1) {
+                $credits[] = [
+                    'label' => __('Coro', 'podcastwp'),
+                    'value' => $choir_items[0],
+                ];
+            }
+        }
         if (!empty($player['show_year']) && $meta['release_year'] !== '') {
             $credits[] = ['label' => __('Año de lanzamiento', 'podcastwp'), 'value' => $meta['release_year']];
         }

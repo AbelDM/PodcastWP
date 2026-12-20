@@ -356,7 +356,8 @@ final class AudioMetaBox
                 'collaboration'      => self::getSavedSuggestions('_pwp_collaboration'),
                 'copyright'          => self::getSavedSuggestions('_pwp_copyright'),
             ];
-            $interpreter_chips = self::getSavedInterpreterSuggestions();
+            $interpreter_chips = self::getSavedMultiLineSuggestions('_pwp_interpreters');
+            $choir_chips       = self::getSavedMultiLineSuggestions('_pwp_choir');
             $all_playlists     = get_posts([
                 'post_type'      => PlaylistPostType::POST_TYPE,
                 'post_status'    => ['publish', 'draft'],
@@ -469,6 +470,27 @@ final class AudioMetaBox
                                 <span class="pwp-hint" style="width:100%;"><?php esc_html_e('Intérpretes usados anteriormente (clic para añadir):', 'podcastwp'); ?></span>
                                 <?php foreach ($interpreter_chips as $chip) : ?>
                                     <button type="button" class="button button-small" data-pwp-add-interpreter="<?php echo esc_attr($chip); ?>">
+                                        + <?php echo esc_html($chip); ?>
+                                    </button>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="pwp-field pwp-field--full">
+                        <label for="pwp_choir" class="pwp-label"><?php esc_html_e('Coro o Coros', 'podcastwp'); ?></label>
+                        <textarea
+                            id="pwp_choir"
+                            name="pwp_choir"
+                            rows="3"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e("Escribe un integrante por línea (si hay varios, se mostrarán en lista en Detalles):\nAna Torres\nCarlos Ruiz", 'podcastwp'); ?>"
+                        ><?php echo esc_textarea($meta['choir']); ?></textarea>
+                        <?php if ($choir_chips !== []) : ?>
+                            <div class="pwp-suggestion-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                                <span class="pwp-hint" style="width:100%;"><?php esc_html_e('Integrantes de coros usados anteriormente (clic para añadir):', 'podcastwp'); ?></span>
+                                <?php foreach ($choir_chips as $chip) : ?>
+                                    <button type="button" class="button button-small" data-pwp-add-chip="pwp_choir" data-chip-value="<?php echo esc_attr($chip); ?>">
                                         + <?php echo esc_html($chip); ?>
                                     </button>
                                 <?php endforeach; ?>
@@ -719,6 +741,7 @@ final class AudioMetaBox
         update_post_meta($post_id, '_pwp_force_new', Validator::bool($_POST['pwp_force_new'] ?? false) ? '1' : '0');
         update_post_meta($post_id, '_pwp_author', Validator::text(isset($_POST['pwp_author']) ? wp_unslash($_POST['pwp_author']) : '', 160));
         update_post_meta($post_id, '_pwp_interpreters', Validator::textarea(isset($_POST['pwp_interpreters']) ? wp_unslash($_POST['pwp_interpreters']) : '', 2000));
+        update_post_meta($post_id, '_pwp_choir', Validator::textarea(isset($_POST['pwp_choir']) ? wp_unslash($_POST['pwp_choir']) : '', 2000));
         update_post_meta($post_id, '_pwp_music_production', Validator::text(isset($_POST['pwp_music_production']) ? wp_unslash($_POST['pwp_music_production']) : '', 160));
         update_post_meta($post_id, '_pwp_music_realization', Validator::text(isset($_POST['pwp_music_realization']) ? wp_unslash($_POST['pwp_music_realization']) : '', 160));
         update_post_meta($post_id, '_pwp_sound_engineer', Validator::text(isset($_POST['pwp_sound_engineer']) ? wp_unslash($_POST['pwp_sound_engineer']) : '', 160));
@@ -908,6 +931,7 @@ final class AudioMetaBox
             'force_new'          => get_post_meta($post_id, '_pwp_force_new', true) === '1',
             'author'             => (string) get_post_meta($post_id, '_pwp_author', true),
             'interpreters'       => (string) get_post_meta($post_id, '_pwp_interpreters', true),
+            'choir'              => (string) get_post_meta($post_id, '_pwp_choir', true),
             'music_production'   => (string) get_post_meta($post_id, '_pwp_music_production', true),
             'music_realization'  => (string) get_post_meta($post_id, '_pwp_music_realization', true),
             'sound_engineer'     => (string) get_post_meta($post_id, '_pwp_sound_engineer', true),
@@ -951,13 +975,13 @@ final class AudioMetaBox
     }
 
     /**
-     * Obtiene una lista única de intérpretes previos (separando líneas/comas) para chips clicables.
+     * Obtiene una lista única de nombres previos (separando líneas/comas) para chips clicables.
      *
      * @return array<int, string>
      */
-    private static function getSavedInterpreterSuggestions(): array
+    private static function getSavedMultiLineSuggestions(string $meta_key): array
     {
-        $raw_entries = self::getSavedSuggestions('_pwp_interpreters');
+        $raw_entries = self::getSavedSuggestions($meta_key);
         $unique      = [];
 
         foreach ($raw_entries as $entry) {
