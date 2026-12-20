@@ -3,7 +3,7 @@
  * Plugin Name:       PodcastWP
  * Plugin URI:        https://github.com/AbelDM/PodcastWP
  * Description:       Reproductor profesional estilo Spotify para Podcasts, Música, Audiolibros y Campañas con soporte para Biblioteca de Medios y Google Drive, Waveform local, Letras, Analítica y Feed RSS.
- * Version:           1.10.0
+ * Version:           1.11.0
  * Requires at least: 6.0
  * Requires PHP:      8.2
  * Author:            Abel Daza
@@ -23,7 +23,7 @@ defined('ABSPATH') || exit;
 /**
  * Constantes principales del plugin.
  */
-define('PWP_VERSION', '1.10.0');
+define('PWP_VERSION', '1.11.0');
 define('PWP_DB_VERSION', '1.0.0');
 define('PWP_MIN_PHP_VERSION', '8.2');
 define('PWP_MIN_WP_VERSION', '6.0');

@@ -699,12 +699,14 @@
         const checkbox = document.getElementById('pwp_is_podcast');
         const yearWrap = document.querySelector('[data-pwp-year-wrap]');
         const broadcastWrap = document.querySelector('[data-pwp-broadcast-wrap]');
+        const podcastFields = document.querySelector('[data-pwp-podcast-fields]');
         if (!(checkbox instanceof HTMLInputElement)) return;
 
         const sync = () => {
             const isPod = checkbox.checked;
             if (yearWrap instanceof HTMLElement) yearWrap.style.display = isPod ? 'none' : '';
             if (broadcastWrap instanceof HTMLElement) broadcastWrap.style.display = isPod ? '' : 'none';
+            if (podcastFields instanceof HTMLElement) podcastFields.style.display = isPod ? '' : 'none';
         };
 
         checkbox.addEventListener('change', sync);

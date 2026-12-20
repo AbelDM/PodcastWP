@@ -352,8 +352,11 @@ final class AudioMetaBox
                 'collaboration'      => self::getSavedSuggestions('_pwp_collaboration'),
                 'copyright'          => self::getSavedSuggestions('_pwp_copyright'),
             ];
-            $interpreter_chips = self::getSavedMultiLineSuggestions('_pwp_interpreters');
-            $choir_chips       = self::getSavedMultiLineSuggestions('_pwp_choir');
+            $interpreter_chips  = self::getSavedMultiLineSuggestions('_pwp_interpreters');
+            $choir_chips        = self::getSavedMultiLineSuggestions('_pwp_choir');
+            $host_chips         = self::getSavedMultiLineSuggestions('_pwp_podcast_hosts');
+            $guest_chips        = self::getSavedMultiLineSuggestions('_pwp_podcast_guests');
+            $correspondent_chips = self::getSavedMultiLineSuggestions('_pwp_podcast_correspondents');
             $all_playlists     = get_posts([
                 'post_type'      => PlaylistPostType::POST_TYPE,
                 'post_status'    => ['publish', 'draft'],
@@ -416,6 +419,110 @@ final class AudioMetaBox
                             <input type="checkbox" name="pwp_force_new_podcast" value="1" <?php checked(!empty($meta['force_new']), true); ?> />
                             <span><?php esc_html_e('Destacar con etiqueta "NUEVO"', 'podcastwp'); ?></span>
                         </label>
+                    </div>
+
+                    <!-- BLOQUE EXCLUSIVO PARA PODCASTS -->
+                    <div class="pwp-field pwp-field--full pwp-podcast-fields" data-pwp-podcast-fields <?php echo empty($meta['is_podcast']) ? 'style="display:none;"' : ''; ?>>
+                        <div class="pwp-media-box" style="margin:6px 0;">
+                            <h4 class="pwp-section-title" style="margin-bottom:12px;">
+                                <?php esc_html_e('Detalles del Podcast', 'podcastwp'); ?>
+                            </h4>
+                            <div class="pwp-grid-fields">
+                                <div class="pwp-field pwp-field--full">
+                                    <label for="pwp_podcast_hosts" class="pwp-label"><?php esc_html_e('Conducción (puede incluir organización)', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_hosts"
+                                        name="pwp_podcast_hosts"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Un conductor por línea (puedes indicar su organización):\nMaría Pérez (Radio Comunidad)\nLuis Vargas (Red Nacional)", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_hosts']); ?></textarea>
+                                    <?php if ($host_chips !== []) : ?>
+                                        <div class="pwp-suggestion-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                                            <span class="pwp-hint" style="width:100%;"><?php esc_html_e('Conductores usados anteriormente (clic para añadir):', 'podcastwp'); ?></span>
+                                            <?php foreach ($host_chips as $chip) : ?>
+                                                <button type="button" class="button button-small" data-pwp-add-chip="pwp_podcast_hosts" data-chip-value="<?php echo esc_attr($chip); ?>">
+                                                    + <?php echo esc_html($chip); ?>
+                                                </button>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="pwp-field">
+                                    <label for="pwp_podcast_topics" class="pwp-label"><?php esc_html_e('Temas', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_topics"
+                                        name="pwp_podcast_topics"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Un tema por línea (si hay varios, se muestran en lista)", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_topics']); ?></textarea>
+                                </div>
+
+                                <div class="pwp-field">
+                                    <label for="pwp_podcast_guests" class="pwp-label"><?php esc_html_e('Invitados', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_guests"
+                                        name="pwp_podcast_guests"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Un invitado por línea (si hay varios, se muestran en lista)", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_guests']); ?></textarea>
+                                    <?php if ($guest_chips !== []) : ?>
+                                        <div class="pwp-suggestion-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                                            <?php foreach ($guest_chips as $chip) : ?>
+                                                <button type="button" class="button button-small" data-pwp-add-chip="pwp_podcast_guests" data-chip-value="<?php echo esc_attr($chip); ?>">
+                                                    + <?php echo esc_html($chip); ?>
+                                                </button>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="pwp-field">
+                                    <label for="pwp_podcast_correspondents" class="pwp-label"><?php esc_html_e('Corresponsal / Corresponsales', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_correspondents"
+                                        name="pwp_podcast_correspondents"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Un corresponsal por línea (si hay varios, se muestran en lista)", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_correspondents']); ?></textarea>
+                                    <?php if ($correspondent_chips !== []) : ?>
+                                        <div class="pwp-suggestion-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+                                            <?php foreach ($correspondent_chips as $chip) : ?>
+                                                <button type="button" class="button button-small" data-pwp-add-chip="pwp_podcast_correspondents" data-chip-value="<?php echo esc_attr($chip); ?>">
+                                                    + <?php echo esc_html($chip); ?>
+                                                </button>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="pwp-field">
+                                    <label for="pwp_podcast_interviews" class="pwp-label"><?php esc_html_e('Entrevistas', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_interviews"
+                                        name="pwp_podcast_interviews"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Una entrevista por línea (si hay varias, se muestran en lista)", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_interviews']); ?></textarea>
+                                </div>
+
+                                <div class="pwp-field pwp-field--full">
+                                    <label for="pwp_podcast_materials" class="pwp-label"><?php esc_html_e('Material usado en la realización del podcast (canciones, spots, etc.)', 'podcastwp'); ?></label>
+                                    <textarea
+                                        id="pwp_podcast_materials"
+                                        name="pwp_podcast_materials"
+                                        rows="3"
+                                        class="pwp-input"
+                                        placeholder="<?php esc_attr_e("Una canción, spot o recurso por línea:\nCanción: Tema de apertura\nSpot: Campaña anual", 'podcastwp'); ?>"
+                                    ><?php echo esc_textarea($meta['podcast_materials']); ?></textarea>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="pwp-field">
@@ -768,6 +875,12 @@ final class AudioMetaBox
 
         update_post_meta($post_id, '_pwp_is_podcast', $is_podcast ? '1' : '0');
         update_post_meta($post_id, '_pwp_broadcast_date', $broadcast_date);
+        update_post_meta($post_id, '_pwp_podcast_hosts', Validator::textarea(isset($_POST['pwp_podcast_hosts']) ? wp_unslash($_POST['pwp_podcast_hosts']) : '', 3000));
+        update_post_meta($post_id, '_pwp_podcast_topics', Validator::textarea(isset($_POST['pwp_podcast_topics']) ? wp_unslash($_POST['pwp_podcast_topics']) : '', 3000));
+        update_post_meta($post_id, '_pwp_podcast_guests', Validator::textarea(isset($_POST['pwp_podcast_guests']) ? wp_unslash($_POST['pwp_podcast_guests']) : '', 3000));
+        update_post_meta($post_id, '_pwp_podcast_correspondents', Validator::textarea(isset($_POST['pwp_podcast_correspondents']) ? wp_unslash($_POST['pwp_podcast_correspondents']) : '', 3000));
+        update_post_meta($post_id, '_pwp_podcast_interviews', Validator::textarea(isset($_POST['pwp_podcast_interviews']) ? wp_unslash($_POST['pwp_podcast_interviews']) : '', 3000));
+        update_post_meta($post_id, '_pwp_podcast_materials', Validator::textarea(isset($_POST['pwp_podcast_materials']) ? wp_unslash($_POST['pwp_podcast_materials']) : '', 5000));
         update_post_meta($post_id, '_pwp_track_name', Validator::text(isset($_POST['pwp_track_name']) ? wp_unslash($_POST['pwp_track_name']) : '', 200));
         update_post_meta($post_id, '_pwp_description', Validator::textarea(isset($_POST['pwp_description']) ? wp_unslash($_POST['pwp_description']) : '', 15000));
         update_post_meta($post_id, '_pwp_release_year', $release_year);
@@ -964,8 +1077,14 @@ final class AudioMetaBox
             'can_download'      => $can_download,
             'track_name'         => (string) get_post_meta($post_id, '_pwp_track_name', true),
             'description'        => (string) get_post_meta($post_id, '_pwp_description', true),
-            'is_podcast'         => get_post_meta($post_id, '_pwp_is_podcast', true) === '1',
-            'broadcast_date'     => (string) get_post_meta($post_id, '_pwp_broadcast_date', true),
+            'is_podcast'             => get_post_meta($post_id, '_pwp_is_podcast', true) === '1',
+            'broadcast_date'         => (string) get_post_meta($post_id, '_pwp_broadcast_date', true),
+            'podcast_hosts'          => (string) get_post_meta($post_id, '_pwp_podcast_hosts', true),
+            'podcast_topics'         => (string) get_post_meta($post_id, '_pwp_podcast_topics', true),
+            'podcast_guests'         => (string) get_post_meta($post_id, '_pwp_podcast_guests', true),
+            'podcast_correspondents' => (string) get_post_meta($post_id, '_pwp_podcast_correspondents', true),
+            'podcast_interviews'     => (string) get_post_meta($post_id, '_pwp_podcast_interviews', true),
+            'podcast_materials'      => (string) get_post_meta($post_id, '_pwp_podcast_materials', true),
             'release_year'       => (string) get_post_meta($post_id, '_pwp_release_year', true),
             'force_new'          => get_post_meta($post_id, '_pwp_force_new', true) === '1',
             'author'             => (string) get_post_meta($post_id, '_pwp_author', true),

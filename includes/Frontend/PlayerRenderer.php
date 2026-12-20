@@ -456,6 +456,19 @@ final class PlayerRenderer
         } elseif (!empty($player['show_year']) && $meta['release_year'] !== '') {
             $credits[] = ['label' => __('Año de lanzamiento', 'podcastwp'), 'value' => $meta['release_year']];
         }
+        if ($is_podcast) {
+            self::addMultiLineCredit($credits, (string) ($meta['podcast_hosts'] ?? ''), __('Conducción', 'podcastwp'), __('Conducción', 'podcastwp'));
+            self::addMultiLineCredit($credits, (string) ($meta['podcast_topics'] ?? ''), __('Tema', 'podcastwp'), __('Temas', 'podcastwp'));
+            self::addMultiLineCredit($credits, (string) ($meta['podcast_guests'] ?? ''), __('Invitado', 'podcastwp'), __('Invitados', 'podcastwp'));
+            self::addMultiLineCredit($credits, (string) ($meta['podcast_correspondents'] ?? ''), __('Corresponsal', 'podcastwp'), __('Corresponsales', 'podcastwp'));
+            self::addMultiLineCredit($credits, (string) ($meta['podcast_interviews'] ?? ''), __('Entrevista', 'podcastwp'), __('Entrevistas', 'podcastwp'));
+            self::addMultiLineCredit(
+                $credits,
+                (string) ($meta['podcast_materials'] ?? ''),
+                __('Material usado en la realización', 'podcastwp'),
+                __('Material usado en la realización', 'podcastwp')
+            );
+        }
         if (!empty($player['show_campaign']) && $campaign_label !== '') {
             $credits[] = ['label' => __('Proyecto / Campaña', 'podcastwp'), 'value' => $campaign_label];
         }
@@ -521,7 +534,14 @@ final class PlayerRenderer
             $meta['author'],
             $meta['interpreters'],
             $meta['choir'],
+            $meta['podcast_hosts'] ?? '',
+            $meta['podcast_topics'] ?? '',
+            $meta['podcast_guests'] ?? '',
+            $meta['podcast_correspondents'] ?? '',
+            $meta['podcast_interviews'] ?? '',
+            $meta['podcast_materials'] ?? '',
             $meta['release_year'],
+            $broadcast_formatted,
             $campaign_label,
             $meta['music_production'],
             $meta['recording_location'],
@@ -638,6 +658,44 @@ final class PlayerRenderer
             'search'   => Validator::text($atts['search'] ?? '', 120),
             'paged'    => Validator::intRange($atts['paged'] ?? 1, 1, 999, 1),
         ];
+    }
+
+    /**
+     * Agrega un crédito multilínea a $credits como lista (items) cuando tiene 2 o más elementos.
+     *
+     * @param array<int, array<string, mixed>> $credits        Lista de créditos por referencia.
+     * @param string                           $raw            Texto multilínea o separado por comas.
+     * @param string                           $singular_label Etiqueta para 1 elemento.
+     * @param string                           $plural_label   Etiqueta para 2+ elementos.
+     */
+    private static function addMultiLineCredit(array &$credits, string $raw, string $singular_label, string $plural_label): void
+    {
+        $trimmed = trim($raw);
+        if ($trimmed === '') {
+            return;
+        }
+
+        $lines = preg_split('/\r\n|\r|\n/', $trimmed);
+        if (is_array($lines) && count($lines) === 1 && str_contains($lines[0], ',')) {
+            $lines = explode(',', $lines[0]);
+        }
+
+        $items = is_array($lines)
+            ? array_values(array_filter(array_map('trim', $lines), static fn (string $v): bool => $v !== ''))
+            : [];
+
+        if (count($items) > 1) {
+            $credits[] = [
+                'label' => $plural_label,
+                'value' => implode(', ', $items),
+                'items' => $items,
+            ];
+        } elseif (count($items) === 1) {
+            $credits[] = [
+                'label' => $singular_label,
+                'value' => $items[0],
+            ];
+        }
     }
 
     /**
