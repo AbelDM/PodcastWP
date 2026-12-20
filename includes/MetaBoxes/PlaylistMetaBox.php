@@ -50,6 +50,7 @@ final class PlaylistMetaBox
                 'show_view_switcher'  => true,
                 'toolbar_position'    => 'hero',
                 'default_view'        => 'grid',
+                'per_page'            => 12,
                 'order_mode'          => 'manual',
                 'hero_bg'             => '#FFFFFF',
                 'hero_accent'         => '#1DB954',
@@ -344,6 +345,11 @@ final class PlaylistMetaBox
                         <option value="hero" <?php selected((string) ($pl_set['toolbar_position'] ?? 'hero'), 'hero'); ?>><?php esc_html_e('En la portada (al costado de Reproducir todo)', 'podcastwp'); ?></option>
                         <option value="below" <?php selected((string) ($pl_set['toolbar_position'] ?? 'hero'), 'below'); ?>><?php esc_html_e('Barra horizontal debajo de la portada', 'podcastwp'); ?></option>
                     </select>
+                </div>
+
+                <div class="pwp-field">
+                    <label for="pwp_pl_per_page" class="pwp-label"><?php esc_html_e('Audios por página (0 = mostrar todos)', 'podcastwp'); ?></label>
+                    <input type="number" id="pwp_pl_per_page" name="pwp_pl_settings[per_page]" min="0" max="100" value="<?php echo esc_attr((string) ($pl_set['per_page'] ?? 12)); ?>" class="pwp-input" />
                 </div>
 
                 <div class="pwp-field">

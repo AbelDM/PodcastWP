@@ -684,6 +684,11 @@ final class SettingsPage
                 </select>
             </div>
             <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Audios por página (0 = mostrar todos)', 'podcastwp'); ?></label>
+                <input type="number" name="pwp_settings[playlist][per_page]" min="0" max="100" value="<?php echo esc_attr((string) ($pl['per_page'] ?? 12)); ?>" class="pwp-input" />
+                <small class="pwp-hint"><?php esc_html_e('Si hay más audios que este número, se mostrará paginación numérica automática.', 'podcastwp'); ?></small>
+            </div>
+            <div class="pwp-field">
                 <label class="pwp-label"><?php esc_html_e('Orden inicial de las pistas', 'podcastwp'); ?></label>
                 <select name="pwp_settings[playlist][order_mode]" class="pwp-input">
                     <option value="manual" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'manual'); ?>><?php esc_html_e('Orden manual de la playlist', 'podcastwp'); ?></option>
@@ -1196,6 +1201,7 @@ final class SettingsPage
             'show_view_switcher' => Validator::bool($in['show_view_switcher'] ?? false),
             'toolbar_position'   => Validator::inList($in['toolbar_position'] ?? 'hero', ['hero', 'below'], 'hero'),
             'default_view'       => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
+            'per_page'           => Validator::intRange($in['per_page'] ?? 12, 0, 100, 12),
             'order_mode'         => Validator::inList($in['order_mode'] ?? 'manual', ['manual', 'date_desc', 'date_asc', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
             'hero_bg'            => Validator::hexColor($in['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),
             'hero_accent'        => Validator::hexColor($in['hero_accent'] ?? '#1DB954', '#1DB954'),

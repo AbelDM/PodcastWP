@@ -49,6 +49,7 @@ final class AudioAjaxController
         $raw      = [
             'tipo'    => isset($_POST['tipo']) ? wp_unslash($_POST['tipo']) : '',
             'campana' => isset($_POST['campana']) ? wp_unslash($_POST['campana']) : '',
+            'anio'    => isset($_POST['anio']) ? wp_unslash($_POST['anio']) : '',
             'search'  => isset($_POST['search']) ? wp_unslash($_POST['search']) : '',
             'vista'   => isset($_POST['vista']) ? wp_unslash($_POST['vista']) : '',
             'limite'  => isset($_POST['limite']) ? wp_unslash($_POST['limite']) : '',

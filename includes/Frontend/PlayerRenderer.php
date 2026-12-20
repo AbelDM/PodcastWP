@@ -82,6 +82,8 @@ final class PlayerRenderer
             $campaigns = [];
         }
 
+        $years = self::getAvailableReleaseYears();
+
         $instance_id = 'pwp-' . wp_unique_id();
 
         ob_start();
@@ -180,6 +182,16 @@ final class PlayerRenderer
             if ($tax_query !== []) {
                 $tax_query['relation']   = 'AND';
                 $query_args['tax_query'] = $tax_query;
+            }
+
+            if (!empty($args['anio'])) {
+                $query_args['meta_query'] = [
+                    [
+                        'key'     => '_pwp_release_year',
+                        'value'   => (string) $args['anio'],
+                        'compare' => '=',
+                    ],
+                ];
             }
 
             if (!empty($args['search'])) {
@@ -495,6 +507,17 @@ final class PlayerRenderer
         $is_recent  = $post_ts > 0 && (time() - $post_ts) <= ($new_days * DAY_IN_SECONDS);
         $is_new     = !empty($meta['force_new']) || ($show_new && $is_recent);
 
+        $search_blob = trim(implode(' ', array_filter([
+            $title,
+            $meta['author'],
+            $meta['interpreters'],
+            $meta['choir'],
+            $meta['release_year'],
+            $campaign_label,
+            $meta['music_production'],
+            $meta['recording_location'],
+        ])));
+
         return [
             'id'              => $post_id,
             'title'           => $title,
@@ -505,6 +528,7 @@ final class PlayerRenderer
             'newBadgeText'    => $new_text,
             'youtubeUrl'      => $meta['youtube_url'],
             'campaign'        => $campaign_label,
+            'searchBlob'      => $search_blob,
             'cover'           => $cover,
             'sourceType'      => $meta['source_type'],
             'streamUrl'       => $meta['stream_url'],
@@ -576,6 +600,7 @@ final class PlayerRenderer
         return [
             'tipo'     => Validator::text($atts['tipo'] ?? '', 120),
             'campana'  => Validator::text($atts['campana'] ?? '', 120),
+            'anio'     => Validator::year($atts['anio'] ?? ''),
             'vista'    => Validator::inList($atts['vista'] ?? ($general['default_view'] ?? 'grid'), ['grid', 'list', 'compact'], 'grid'),
             'columnas' => Validator::intRange($atts['columnas'] ?? ($general['grid_columns'] ?? 3), 1, 6, 3),
             'limite'   => Validator::intRange($atts['limite'] ?? ($general['per_page'] ?? 12), 1, 100, 12),
@@ -586,6 +611,33 @@ final class PlayerRenderer
             'search'   => Validator::text($atts['search'] ?? '', 120),
             'paged'    => Validator::intRange($atts['paged'] ?? 1, 1, 999, 1),
         ];
+    }
+
+    /**
+     * Obtiene todos los años de lanzamiento únicos registrados en audios publicados.
+     *
+     * @return array<int, string>
+     */
+    public static function getAvailableReleaseYears(): array
+    {
+        global $wpdb;
+
+        $rows = $wpdb->get_col(
+            "SELECT DISTINCT pm.meta_value
+            FROM {$wpdb->postmeta} pm
+            INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+            WHERE pm.meta_key = '_pwp_release_year'
+              AND pm.meta_value != ''
+              AND p.post_type = 'pwp_audio'
+              AND p.post_status = 'publish'
+            ORDER BY pm.meta_value DESC"
+        );
+
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('trim', array_map('strval', $rows)), static fn (string $y): bool => preg_match('/^\d{4}$/', $y) === 1));
     }
 
     /**

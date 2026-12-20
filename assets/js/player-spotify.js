@@ -20,6 +20,12 @@
         texts: {},
     };
 
+    const normalizeStr = (str) =>
+        String(str || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+
     const formatTime = (seconds) => {
         if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
         const s = Math.floor(seconds);
@@ -153,6 +159,7 @@
             this.state = {
                 tipo: root.dataset.tipo || '',
                 campana: root.dataset.campana || '',
+                anio: root.dataset.anio || '',
                 vista: root.dataset.vista || 'grid',
                 limite: Number(root.dataset.limite || 12),
                 orden: root.dataset.orden || 'date_desc',
@@ -160,8 +167,11 @@
                 paged: Number(root.dataset.paged || 1),
                 maxPages: Number(root.dataset.maxPages || 1),
                 plType: '',
+                plYear: '',
                 plSearch: '',
                 plSort: 'manual',
+                plPage: 1,
+                plPerPage: Number(root.dataset.plPerPage || 0),
             };
 
             // Drawer elements (portal a document.body para quedar siempre por encima del menú del tema)
@@ -174,6 +184,9 @@
             this.mountOverlaysToBody();
             this.loadInitialTracks();
             this.initWaveforms();
+            if (this.state.plPerPage > 0) {
+                this.applyPlaylistFilterAndSort();
+            }
             this.initViewObserver();
             this.bindAudioEvents();
             this.bindUiEvents();
@@ -642,9 +655,11 @@
             const cards = Array.from(this.listEl.querySelectorAll('[data-pwp-card]'));
             if (!cards.length) return;
 
-            const query = (this.state.plSearch || '').toLowerCase();
+            const query = normalizeStr(this.state.plSearch);
             const typeFilter = this.state.plType || '';
+            const yearFilter = this.state.plYear || '';
             const sortMode = this.state.plSort || 'manual';
+            const perPage = Number(this.state.plPerPage || 0);
 
             const sorted = cards.sort((a, b) => {
                 const ta = this.tracks.get(Number(a.getAttribute('data-track-id'))) || {};
@@ -671,26 +686,83 @@
                 return (Number(ta.manualIndex) || 0) - (Number(tb.manualIndex) || 0);
             });
 
-            const newOrder = [];
+            const matched = [];
             sorted.forEach((card) => {
                 const id = Number(card.getAttribute('data-track-id'));
                 const track = this.tracks.get(id) || {};
                 const typeSlugs = (track.types || []).map((t) => t.slug);
                 const matchesType = !typeFilter || typeSlugs.includes(typeFilter);
-                const haystack = `${track.title || ''} ${track.author || ''} ${track.year || ''} ${track.campaign || ''}`.toLowerCase();
+                const matchesYear = !yearFilter || String(track.year || '') === yearFilter;
+                const haystack = normalizeStr(
+                    track.searchBlob || `${track.title || ''} ${track.author || ''} ${track.year || ''} ${track.campaign || ''}`
+                );
                 const matchesQuery = !query || haystack.includes(query);
 
-                card.hidden = !(matchesType && matchesQuery);
                 this.listEl.appendChild(card);
-                if (!card.hidden) {
-                    newOrder.push(id);
+                if (matchesType && matchesYear && matchesQuery) {
+                    matched.push({ card, id });
+                } else {
+                    card.hidden = true;
+                    card.classList.add('is-hidden');
                 }
             });
 
+            const totalMatched = matched.length;
+            const totalPages = perPage > 0 ? Math.max(1, Math.ceil(totalMatched / perPage)) : 1;
+            if (this.state.plPage > totalPages) {
+                this.state.plPage = totalPages;
+            }
+            const start = perPage > 0 ? (this.state.plPage - 1) * perPage : 0;
+            const end = perPage > 0 ? start + perPage : totalMatched;
+
+            const newOrder = [];
+            matched.forEach((item, index) => {
+                const visible = index >= start && index < end;
+                item.card.hidden = !visible;
+                item.card.classList.toggle('is-hidden', !visible);
+                newOrder.push(item.id);
+            });
+
+            const emptyEl = this.root.querySelector('[data-pwp-pl-empty]');
+            if (emptyEl instanceof HTMLElement) {
+                emptyEl.hidden = totalMatched > 0;
+            }
+
+            this.renderPlaylistPagination(totalPages);
             this.trackOrder = newOrder;
             window.requestAnimationFrame(() => {
                 this.waveforms.forEach((wf) => wf.draw());
             });
+        }
+
+        renderPlaylistPagination(totalPages) {
+            const nav = this.root.querySelector('[data-pwp-pl-pagination]');
+            if (!(nav instanceof HTMLElement)) return;
+
+            nav.innerHTML = '';
+            if (totalPages <= 1) {
+                nav.hidden = true;
+                return;
+            }
+
+            const current = this.state.plPage;
+            const addBtn = (label, page, disabled = false, active = false) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `pwp-page-btn${active ? ' is-active' : ''}`;
+                btn.textContent = label;
+                btn.disabled = disabled;
+                btn.setAttribute('data-pwp-pl-page', String(page));
+                nav.appendChild(btn);
+            };
+
+            addBtn('‹', Math.max(1, current - 1), current <= 1, false);
+            for (let p = 1; p <= totalPages; p++) {
+                addBtn(String(p), p, false, p === current);
+            }
+            addBtn('›', Math.min(totalPages, current + 1), current >= totalPages, false);
+
+            nav.hidden = false;
         }
 
         async fetchFiltered(append = false) {
@@ -702,6 +774,7 @@
                 nonce: config.nonce,
                 tipo: this.state.tipo,
                 campana: this.state.campana,
+                anio: this.state.anio,
                 search: this.state.search,
                 vista: this.state.vista,
                 limite: String(this.state.limite),
@@ -933,6 +1006,20 @@
                     return;
                 }
 
+                // Paginación numérica de Playlist
+                const plPageBtn = target.closest('[data-pwp-pl-page]');
+                if (plPageBtn) {
+                    const nextPage = Number(plPageBtn.getAttribute('data-pwp-pl-page') || 1);
+                    if (nextPage >= 1) {
+                        this.state.plPage = nextPage;
+                        this.applyPlaylistFilterAndSort();
+                        if (this.listEl) {
+                            this.listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }
+                    return;
+                }
+
                 // Cargar más
                 if (target.closest('[data-pwp-load-more]')) {
                     this.state.paged += 1;
@@ -976,13 +1063,29 @@
 
                 if (target.matches('[data-pwp-pl-filter-select]') && target instanceof HTMLSelectElement) {
                     this.state.plType = target.value || '';
+                    this.state.plPage = 1;
+                    this.applyPlaylistFilterAndSort();
+                    return;
+                }
+
+                if (target.matches('[data-pwp-pl-filter-year]') && target instanceof HTMLSelectElement) {
+                    this.state.plYear = target.value || '';
+                    this.state.plPage = 1;
                     this.applyPlaylistFilterAndSort();
                     return;
                 }
 
                 if (target.matches('[data-pwp-pl-sort]') && target instanceof HTMLSelectElement) {
                     this.state.plSort = target.value || 'manual';
+                    this.state.plPage = 1;
                     this.applyPlaylistFilterAndSort();
+                    return;
+                }
+
+                if (target.matches('[data-pwp-filter-year]') && target instanceof HTMLSelectElement) {
+                    this.state.anio = target.value;
+                    this.state.paged = 1;
+                    this.fetchFiltered(false);
                     return;
                 }
 
@@ -1012,6 +1115,7 @@
 
                 if (target.matches('[data-pwp-pl-search]')) {
                     this.state.plSearch = target.value.trim();
+                    this.state.plPage = 1;
                     this.applyPlaylistFilterAndSort();
                     return;
                 }
@@ -1023,6 +1127,21 @@
                         this.state.paged = 1;
                         this.fetchFiltered(false);
                     }, 300);
+                }
+            });
+
+            // Evento search (botón nativo × para limpiar búsqueda).
+            this.root.addEventListener('search', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement)) return;
+                if (target.matches('[data-pwp-pl-search]')) {
+                    this.state.plSearch = target.value.trim();
+                    this.state.plPage = 1;
+                    this.applyPlaylistFilterAndSort();
+                } else if (target.matches('[data-pwp-search]')) {
+                    this.state.search = target.value.trim();
+                    this.state.paged = 1;
+                    this.fetchFiltered(false);
                 }
             });
         }

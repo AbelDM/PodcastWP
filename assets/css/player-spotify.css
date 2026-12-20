@@ -1662,3 +1662,52 @@ body.admin-bar .pwp-drawer {
         max-width: none;
     }
 }
+
+/* ==========================================================================
+   Corrección ocultamiento tarjetas filtradas y Paginación Numérica (v1.9.0)
+   ========================================================================== */
+.pwp-card[hidden],
+.pwp-card.is-hidden,
+.pwp-empty[hidden],
+.pwp-pl-pagination[hidden] {
+    display: none !important;
+}
+
+.pwp-pl-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 22px;
+}
+
+.pwp-app button.pwp-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: var(--pwp-card);
+    color: var(--pwp-text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pwp-app button.pwp-page-btn:hover:not(:disabled) {
+    border-color: var(--pwp-primary);
+    color: var(--pwp-primary);
+}
+
+.pwp-app button.pwp-page-btn.is-active {
+    background: var(--pwp-primary);
+    border-color: var(--pwp-primary);
+    color: #08120b;
+}
+
+.pwp-app button.pwp-page-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}

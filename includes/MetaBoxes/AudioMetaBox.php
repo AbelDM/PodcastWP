@@ -144,10 +144,6 @@ final class AudioMetaBox
                     <span class="dashicons dashicons-editor-alignleft" aria-hidden="true"></span>
                     <?php esc_html_e('Letra / Transcripción', 'podcastwp'); ?>
                 </button>
-                <button type="button" class="pwp-tab-btn" role="tab" aria-selected="false" data-pwp-tab="custom">
-                    <span class="dashicons dashicons-forms" aria-hidden="true"></span>
-                    <?php esc_html_e('Campos Personalizados', 'podcastwp'); ?>
-                </button>
             </nav>
 
             <!-- PESTANA 1: ARCHIVO Y REPRODUCCIÓN -->
@@ -609,6 +605,10 @@ final class AudioMetaBox
                         </small>
                     </div>
                 </div>
+
+                <div class="pwp-divider"></div>
+                <h4 class="pwp-section-title"><?php esc_html_e('Campos Personalizados', 'podcastwp'); ?></h4>
+                <?php CustomFieldsManager::renderMetaboxFields($post->ID); ?>
             </section>
 
             <!-- PESTANA 3: LETRA / TRANSCRIPCIÓN -->
@@ -629,11 +629,6 @@ final class AudioMetaBox
                     ]
                 );
                 ?>
-            </section>
-
-            <!-- PESTANA 4: CAMPOS PERSONALIZADOS DINÁMICOS -->
-            <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="custom">
-                <?php CustomFieldsManager::renderMetaboxFields($post->ID); ?>
             </section>
         </div>
         <?php

@@ -267,6 +267,7 @@ final class Plugin
                 'show_view_switcher' => true,
                 'toolbar_position'   => 'hero', // hero | below
                 'default_view'       => 'grid',
+                'per_page'           => 12,
                 'order_mode'         => 'manual',
                 'hero_bg'            => '#FFFFFF',
                 'hero_accent'        => '#1DB954',

@@ -26,6 +26,7 @@ $grid_cols    = max(1, min(6, (int) ($args['columnas'] ?? 3)));
 $tracks       = $data['tracks'] ?? [];
 $max_pages    = (int) ($data['max_pages'] ?? 1);
 $sticky_on    = !empty($general['sticky_player']);
+$pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) : 0;
 ?>
 <div
     id="<?php echo esc_attr($instance_id); ?>"
@@ -34,10 +35,12 @@ $sticky_on    = !empty($general['sticky_player']);
     data-vista="<?php echo esc_attr((string) $args['vista']); ?>"
     data-tipo="<?php echo esc_attr((string) $args['tipo']); ?>"
     data-campana="<?php echo esc_attr((string) $args['campana']); ?>"
+    data-anio="<?php echo esc_attr((string) ($args['anio'] ?? '')); ?>"
     data-limite="<?php echo esc_attr((string) $args['limite']); ?>"
     data-orden="<?php echo esc_attr((string) $args['orden']); ?>"
     data-paged="1"
     data-max-pages="<?php echo esc_attr((string) $max_pages); ?>"
+    data-pl-per-page="<?php echo esc_attr((string) $pl_per_page); ?>"
 >
     <?php if ($is_playlist) : ?>
         <?php
@@ -66,15 +69,20 @@ $sticky_on    = !empty($general['sticky_player']);
             esc_attr((string) ($pl_set['play_btn_weight'] ?? '800'))
         );
 
-        // Recolectar tipos presentes en esta playlist para filtros rápidos.
+        // Recolectar tipos y años presentes en esta playlist para filtros rápidos.
         $pl_types = [];
+        $pl_years = [];
         foreach ($tracks as $t) {
             foreach ((array) ($t['types'] ?? []) as $tt) {
                 if (!empty($tt['slug']) && !empty($tt['name'])) {
                     $pl_types[(string) $tt['slug']] = (string) $tt['name'];
                 }
             }
+            if (!empty($t['year'])) {
+                $pl_years[(string) $t['year']] = (string) $t['year'];
+            }
         }
+        krsort($pl_years, SORT_NUMERIC);
 
         // Construir barra horizontal de controles de la playlist (en una sola línea).
         ob_start();
@@ -86,6 +94,15 @@ $sticky_on    = !empty($general['sticky_player']);
                         <option value=""><?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?></option>
                         <?php foreach ($pl_types as $slug => $name) : ?>
                             <option value="<?php echo esc_attr($slug); ?>"><?php echo esc_html($name); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+
+                <?php if ($pl_filters && $pl_years !== []) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-year aria-label="<?php esc_attr_e('Filtrar por año de lanzamiento', 'podcastwp'); ?>">
+                        <option value=""><?php esc_html_e('Todos los años', 'podcastwp'); ?></option>
+                        <?php foreach ($pl_years as $yr) : ?>
+                            <option value="<?php echo esc_attr($yr); ?>"><?php echo esc_html($yr); ?></option>
                         <?php endforeach; ?>
                     </select>
                 <?php endif; ?>
@@ -245,6 +262,17 @@ $sticky_on    = !empty($general['sticky_player']);
                             </select>
                         <?php endif; ?>
 
+                        <?php if (!empty($years) && is_array($years)) : ?>
+                            <select class="pwp-select" data-pwp-filter-year aria-label="<?php esc_attr_e('Filtrar por año de lanzamiento', 'podcastwp'); ?>">
+                                <option value=""><?php esc_html_e('Todos los años', 'podcastwp'); ?></option>
+                                <?php foreach ($years as $yr) : ?>
+                                    <option value="<?php echo esc_attr((string) $yr); ?>" <?php selected((string) ($args['anio'] ?? ''), (string) $yr); ?>>
+                                        <?php echo esc_html((string) $yr); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php endif; ?>
+
                         <?php if ($show_search) : ?>
                             <div class="pwp-search-wrap">
                                 <input
@@ -284,6 +312,13 @@ $sticky_on    = !empty($general['sticky_player']);
     >
         <?php echo \PodcastWP\Frontend\PlayerRenderer::renderCardsHtml($tracks, $settings); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
+
+    <?php if ($is_playlist) : ?>
+        <div class="pwp-empty" data-pwp-pl-empty hidden>
+            <?php echo esc_html((string) ($general['text_no_results'] ?? __('No se encontraron audios que coincidan con tu búsqueda.', 'podcastwp'))); ?>
+        </div>
+        <nav class="pwp-pl-pagination" data-pwp-pl-pagination hidden aria-label="<?php esc_attr_e('Paginación de la playlist', 'podcastwp'); ?>"></nav>
+    <?php endif; ?>
 
     <?php if (!$is_single && !$is_playlist && $max_pages > 1) : ?>
         <div class="pwp-pagination" data-pwp-pagination>
