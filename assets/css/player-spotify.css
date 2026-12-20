@@ -512,38 +512,58 @@
     gap: 6px;
 }
 
-.pwp-app select.pwp-speed-select {
-    -webkit-appearance: none;
-    appearance: none;
-    display: inline-block;
+.pwp-app button.pwp-speed-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     width: auto !important;
     min-width: 0 !important;
-    max-width: 56px;
-    height: 26px !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 18px 0 7px !important;
-    background-color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 5px center;
-    background-size: 10px 10px;
-    color: var(--pwp-text-secondary);
-    border: 1px solid var(--pwp-border);
+    height: 26px;
+    padding: 0 7px;
     border-radius: 6px;
-    font-size: 11px !important;
+    border: 1px solid var(--pwp-border);
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    font-size: 11px;
     font-weight: 700;
-    line-height: 24px !important;
-    box-shadow: none !important;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
-.pwp-app select.pwp-speed-select:hover,
-.pwp-app select.pwp-speed-select:focus {
+.pwp-app button.pwp-speed-btn:hover {
     color: var(--pwp-text);
     border-color: var(--pwp-primary);
-    outline: none;
+    background: rgba(29, 185, 84, 0.1);
+}
+
+.pwp-app button.pwp-speed-btn.is-boosted {
+    color: var(--pwp-primary);
+    border-color: var(--pwp-primary);
+    background: rgba(29, 185, 84, 0.12);
+}
+
+.pwp-app button.pwp-stat--share {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: rgba(29, 185, 84, 0.1);
+    color: var(--pwp-primary);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pwp-app button.pwp-stat--share:hover {
+    background: var(--pwp-primary);
+    border-color: var(--pwp-primary);
+    color: #08120b;
 }
 
 .pwp-inline-controls button.pwp-skip-btn {

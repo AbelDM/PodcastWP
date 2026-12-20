@@ -117,13 +117,15 @@ $track_id = (int) $track['id'];
                         <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
                     </button>
 
-                    <select class="pwp-speed-select" data-pwp-speed aria-label="<?php esc_attr_e('Velocidad de reproducción', 'podcastwp'); ?>">
-                        <?php foreach ($speeds as $spd) : ?>
-                            <option value="<?php echo esc_attr((string) $spd); ?>" <?php selected((string) $spd, '1'); ?>>
-                                <?php echo esc_html((string) $spd . 'x'); ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                    <button
+                        type="button"
+                        class="pwp-speed-btn"
+                        data-pwp-speed-btn
+                        data-speeds="<?php echo esc_attr(implode(',', array_map('strval', $speeds))); ?>"
+                        data-speed-value="1"
+                        title="<?php esc_attr_e('Cambiar velocidad de reproducción', 'podcastwp'); ?>"
+                        aria-label="<?php esc_attr_e('Velocidad de reproducción', 'podcastwp'); ?>"
+                    >1x</button>
 
                     <button type="button" class="pwp-icon-btn pwp-mute-btn" data-pwp-mute aria-label="<?php esc_attr_e('Silenciar', 'podcastwp'); ?>">
                         <svg class="pwp-icon-vol" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
@@ -152,10 +154,16 @@ $track_id = (int) $track['id'];
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span data-pwp-count="download"><?php echo esc_html((string) ($st['download'] ?? 0)); ?></span>
                 </span>
-                <span class="pwp-stat" title="<?php esc_attr_e('Compartidos', 'podcastwp'); ?>">
+                <button
+                    type="button"
+                    class="pwp-stat pwp-stat--share"
+                    data-pwp-share-trigger="<?php echo esc_attr((string) $track_id); ?>"
+                    title="<?php echo esc_attr((string) ($general['text_share'] ?? 'Compartir')); ?>"
+                    aria-label="<?php echo esc_attr((string) ($general['text_share'] ?? 'Compartir')); ?>"
+                >
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                     <span data-pwp-count="share"><?php echo esc_html((string) ($st['share'] ?? 0)); ?></span>
-                </span>
+                </button>
             </div>
         <?php endif; ?>
 
@@ -199,14 +207,16 @@ $track_id = (int) $track['id'];
                 </a>
             <?php endif; ?>
 
-            <button
-                type="button"
-                class="pwp-action-btn"
-                data-pwp-share-trigger="<?php echo esc_attr((string) $track_id); ?>"
-            >
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
-                <span><?php echo esc_html((string) ($general['text_share'] ?? 'Compartir')); ?></span>
-            </button>
+            <?php if (empty($player['show_counters'])) : ?>
+                <button
+                    type="button"
+                    class="pwp-action-btn"
+                    data-pwp-share-trigger="<?php echo esc_attr((string) $track_id); ?>"
+                >
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                    <span><?php echo esc_html((string) ($general['text_share'] ?? 'Compartir')); ?></span>
+                </button>
+            <?php endif; ?>
         </div>
     </div>
 </article>

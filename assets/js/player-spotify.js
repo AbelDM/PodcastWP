@@ -310,11 +310,11 @@
             this.driveAttempt = 0;
 
             const card = this.root.querySelector(`[data-pwp-card][data-track-id="${trackId}"]`);
-            const speedSel = card ? card.querySelector('[data-pwp-speed]') : null;
+            const speedBtn = card ? card.querySelector('[data-pwp-speed-btn]') : null;
             const volInput = card ? card.querySelector('[data-pwp-volume]') : null;
 
             this.audio.src = track.streamUrl;
-            this.audio.playbackRate = speedSel instanceof HTMLSelectElement ? Number(speedSel.value || 1) : 1;
+            this.audio.playbackRate = speedBtn instanceof HTMLElement ? Number(speedBtn.dataset.speedValue || 1) : 1;
             this.audio.volume = volInput instanceof HTMLInputElement ? Number(volInput.value || 1) : 1;
 
             const applySeek = () => {
@@ -629,6 +629,24 @@
                 // Repetir (Loop)
                 if (target.closest('[data-pwp-repeat]')) {
                     this.toggleRepeat();
+                    return;
+                }
+
+                // Velocidad cíclica compacta (1x -> 1.25x -> 1.5x -> 2x -> 0.75x)
+                const speedBtn = target.closest('[data-pwp-speed-btn]');
+                if (speedBtn instanceof HTMLElement) {
+                    const list = (speedBtn.dataset.speeds || '0.75,1,1.25,1.5,2')
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean);
+                    const current = String(speedBtn.dataset.speedValue || '1');
+                    const idx = list.indexOf(current);
+                    const next = list[(idx + 1) % list.length] || '1';
+                    const rate = Number(next) || 1;
+                    speedBtn.dataset.speedValue = next;
+                    speedBtn.textContent = `${next}x`;
+                    speedBtn.classList.toggle('is-boosted', rate !== 1);
+                    this.audio.playbackRate = rate;
                     return;
                 }
 
