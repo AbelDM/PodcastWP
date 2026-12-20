@@ -56,18 +56,23 @@ $track_id = (int) $track['id'];
 
     <div class="pwp-card__content">
         <div class="pwp-card__head">
-            <h3 class="pwp-card__title"><?php echo esc_html((string) $track['title']); ?></h3>
+            <div class="pwp-card__title-row">
+                <h3 class="pwp-card__title"><?php echo esc_html((string) $track['title']); ?></h3>
+                <?php if (!empty($track['year'])) : ?>
+                    <span class="pwp-year-badge" title="<?php esc_attr_e('Año de lanzamiento', 'podcastwp'); ?>">
+                        <?php echo esc_html((string) $track['year']); ?>
+                    </span>
+                <?php endif; ?>
+            </div>
             <div class="pwp-card__meta">
                 <?php if (!empty($player['show_author']) && !empty($track['author'])) : ?>
                     <span class="pwp-meta-author"><?php echo esc_html((string) $track['author']); ?></span>
                 <?php endif; ?>
                 <?php if (!empty($player['show_campaign']) && !empty($track['campaign'])) : ?>
-                    <span class="pwp-meta-sep">·</span>
+                    <?php if (!empty($player['show_author']) && !empty($track['author'])) : ?>
+                        <span class="pwp-meta-sep">·</span>
+                    <?php endif; ?>
                     <span class="pwp-meta-campaign"><?php echo esc_html((string) $track['campaign']); ?></span>
-                <?php endif; ?>
-                <?php if (!empty($player['show_year']) && !empty($track['year'])) : ?>
-                    <span class="pwp-meta-sep">·</span>
-                    <span><?php echo esc_html((string) $track['year']); ?></span>
                 <?php endif; ?>
             </div>
         </div>
@@ -106,6 +111,12 @@ $track_id = (int) $track['id'];
                 </div>
 
                 <div class="pwp-inline-controls">
+                    <button type="button" class="pwp-skip-btn" data-pwp-skip="-10" data-track-id="<?php echo esc_attr((string) $track_id); ?>" title="<?php esc_attr_e('Retroceder 10 s', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Retroceder 10 segundos', 'podcastwp'); ?>">-10s</button>
+                    <button type="button" class="pwp-skip-btn" data-pwp-skip="10" data-track-id="<?php echo esc_attr((string) $track_id); ?>" title="<?php esc_attr_e('Avanzar 10 s', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Avanzar 10 segundos', 'podcastwp'); ?>">+10s</button>
+                    <button type="button" class="pwp-icon-btn pwp-repeat-btn" data-pwp-repeat title="<?php esc_attr_e('Repetir pista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Repetir pista', 'podcastwp'); ?>" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+                    </button>
+
                     <select class="pwp-speed-select" data-pwp-speed aria-label="<?php esc_attr_e('Velocidad de reproducción', 'podcastwp'); ?>">
                         <?php foreach ($speeds as $spd) : ?>
                             <option value="<?php echo esc_attr((string) $spd); ?>" <?php selected((string) $spd, '1'); ?>>
@@ -156,6 +167,18 @@ $track_id = (int) $track['id'];
                     <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h12v2H3V9zm0 4h18v2H3v-2zm0 4h12v2H3v-2z"/></svg>
                     <span><?php echo esc_html((string) ($general['text_lyrics'] ?? 'Letra')); ?></span>
                 </button>
+            <?php endif; ?>
+
+            <?php if (!empty($track['youtubeUrl'])) : ?>
+                <a
+                    href="<?php echo esc_url((string) $track['youtubeUrl']); ?>"
+                    class="pwp-action-btn pwp-action-btn--yt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+                    <span>YouTube</span>
+                </a>
             <?php endif; ?>
 
             <?php if (!empty($track['canDownload'])) : ?>

@@ -177,6 +177,7 @@ $sticky_on    = !empty($general['sticky_player']);
 
         <div class="pwp-drawer__body">
             <div class="pwp-drawer__panel is-active" data-pwp-drawer-panel="details">
+                <div class="pwp-drawer__yt" data-pwp-drawer-yt hidden></div>
                 <div class="pwp-drawer__description" data-pwp-drawer-description></div>
                 <dl class="pwp-credits-list" data-pwp-drawer-credits></dl>
                 <dl class="pwp-credits-list pwp-custom-fields-list" data-pwp-drawer-custom></dl>
@@ -205,12 +206,17 @@ $sticky_on    = !empty($general['sticky_player']);
                         <button type="button" class="pwp-icon-btn" data-pwp-sticky-prev aria-label="<?php esc_attr_e('Anterior', 'podcastwp'); ?>">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
                         </button>
+                        <button type="button" class="pwp-skip-btn" data-pwp-skip="-10" title="<?php esc_attr_e('Retroceder 10 s', 'podcastwp'); ?>">-10s</button>
                         <button type="button" class="pwp-play-btn pwp-play-btn--sm" data-pwp-sticky-play aria-label="<?php echo esc_attr((string) ($general['text_play'] ?? 'Reproducir')); ?>">
                             <svg class="pwp-icon-play" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                             <svg class="pwp-icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                         </button>
+                        <button type="button" class="pwp-skip-btn" data-pwp-skip="10" title="<?php esc_attr_e('Avanzar 10 s', 'podcastwp'); ?>">+10s</button>
                         <button type="button" class="pwp-icon-btn" data-pwp-sticky-next aria-label="<?php esc_attr_e('Siguiente', 'podcastwp'); ?>">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                        </button>
+                        <button type="button" class="pwp-icon-btn pwp-repeat-btn" data-pwp-repeat title="<?php esc_attr_e('Repetir pista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Repetir pista', 'podcastwp'); ?>" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
                         </button>
                     </div>
                     <div class="pwp-sticky__progress">

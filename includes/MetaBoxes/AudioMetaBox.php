@@ -18,6 +18,7 @@ namespace PodcastWP\MetaBoxes;
 use PodcastWP\Core\Loader;
 use PodcastWP\Core\Plugin;
 use PodcastWP\PostTypes\AudioPostType;
+use PodcastWP\PostTypes\AudioTaxonomies;
 use PodcastWP\Security\DriveHelper;
 use PodcastWP\Security\MimeGuard;
 use PodcastWP\Security\NonceGuard;
@@ -326,6 +327,19 @@ final class AudioMetaBox
             </section>
 
             <!-- PESTANA 2: DETALLES DEL AUDIO -->
+            <?php
+            $campaign_terms = get_terms([
+                'taxonomy'   => AudioTaxonomies::TAX_CAMPAIGN,
+                'hide_empty' => false,
+            ]);
+            if (is_wp_error($campaign_terms) || !is_array($campaign_terms)) {
+                $campaign_terms = [];
+            }
+            $assigned_campaigns = wp_get_post_terms($post->ID, AudioTaxonomies::TAX_CAMPAIGN, ['fields' => 'ids']);
+            $selected_camp_id   = (!is_wp_error($assigned_campaigns) && is_array($assigned_campaigns) && $assigned_campaigns !== [])
+                ? (int) $assigned_campaigns[0]
+                : 0;
+            ?>
             <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="details">
                 <div class="pwp-grid-fields">
                     <div class="pwp-field">
@@ -337,18 +351,6 @@ final class AudioMetaBox
                             value="<?php echo esc_attr($meta['track_name']); ?>"
                             class="pwp-input"
                             placeholder="<?php esc_attr_e('Opcional: si se deja vacío, se usa el título de la entrada', 'podcastwp'); ?>"
-                        />
-                    </div>
-
-                    <div class="pwp-field">
-                        <label for="pwp_author" class="pwp-label"><?php esc_html_e('Autor / Intérprete', 'podcastwp'); ?></label>
-                        <input
-                            type="text"
-                            id="pwp_author"
-                            name="pwp_author"
-                            value="<?php echo esc_attr($meta['author']); ?>"
-                            class="pwp-input"
-                            placeholder="<?php esc_attr_e('Ej. Abel Daza', 'podcastwp'); ?>"
                         />
                     </div>
 
@@ -367,65 +369,129 @@ final class AudioMetaBox
                     </div>
 
                     <div class="pwp-field">
-                        <label for="pwp_campaign_name" class="pwp-label"><?php esc_html_e('Proyecto o Campaña', 'podcastwp'); ?></label>
+                        <label for="pwp_author" class="pwp-label"><?php esc_html_e('Autor / Compositor', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_author"
+                            name="pwp_author"
+                            value="<?php echo esc_attr($meta['author']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e('Ej. Abel Daza', 'podcastwp'); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_interpreters" class="pwp-label"><?php esc_html_e('Intérprete o Intérpretes', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_interpreters"
+                            name="pwp_interpreters"
+                            value="<?php echo esc_attr($meta['interpreters']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e('Ej. Grupo Vocal / Solista', 'podcastwp'); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_campaign_term_id" class="pwp-label"><?php esc_html_e('Proyecto o Campaña (desde lista)', 'podcastwp'); ?></label>
+                        <select id="pwp_campaign_term_id" name="pwp_campaign_term_id" class="pwp-input">
+                            <option value="0"><?php esc_html_e('— Seleccionar de Campañas / Proyectos o escribir manual —', 'podcastwp'); ?></option>
+                            <?php foreach ($campaign_terms as $cterm) : ?>
+                                <option
+                                    value="<?php echo esc_attr((string) $cterm->term_id); ?>"
+                                    data-name="<?php echo esc_attr($cterm->name); ?>"
+                                    <?php selected($selected_camp_id, (int) $cterm->term_id); ?>
+                                >
+                                    <?php echo esc_html($cterm->name); ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="pwp-hint"><?php esc_html_e('Se sincroniza con PodcastWP > Campañas / Proyectos.', 'podcastwp'); ?></small>
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_campaign_name" class="pwp-label"><?php esc_html_e('Proyecto o Campaña (manual / personalizado)', 'podcastwp'); ?></label>
                         <input
                             type="text"
                             id="pwp_campaign_name"
                             name="pwp_campaign_name"
                             value="<?php echo esc_attr($meta['campaign_name']); ?>"
                             class="pwp-input"
-                            placeholder="<?php esc_attr_e('Ej. Temporada 2026 / Campaña Institucional', 'podcastwp'); ?>"
+                            placeholder="<?php esc_attr_e('Se rellena al elegir arriba o escríbelo manualmente', 'podcastwp'); ?>"
                         />
+                    </div>
+
+                    <div class="pwp-field pwp-field--full">
+                        <label for="pwp_youtube_url" class="pwp-label"><?php esc_html_e('Enlace de video en YouTube (opcional)', 'podcastwp'); ?></label>
+                        <input
+                            type="url"
+                            id="pwp_youtube_url"
+                            name="pwp_youtube_url"
+                            value="<?php echo esc_attr($meta['youtube_url']); ?>"
+                            class="pwp-input"
+                            placeholder="https://www.youtube.com/watch?v=... o https://youtu.be/..."
+                        />
+                        <small class="pwp-hint"><?php esc_html_e('Si este audio tiene versión en video en YouTube, se mostrará un botón directo "Ver en YouTube" en la tarjeta y en Detalles.', 'podcastwp'); ?></small>
                     </div>
 
                     <div class="pwp-field">
                         <label for="pwp_music_production" class="pwp-label"><?php esc_html_e('Producción Musical', 'podcastwp'); ?></label>
-                        <input
-                            type="text"
-                            id="pwp_music_production"
-                            name="pwp_music_production"
-                            value="<?php echo esc_attr($meta['music_production']); ?>"
-                            class="pwp-input"
-                        />
+                        <input type="text" id="pwp_music_production" name="pwp_music_production" value="<?php echo esc_attr($meta['music_production']); ?>" class="pwp-input" />
                     </div>
 
                     <div class="pwp-field">
                         <label for="pwp_music_realization" class="pwp-label"><?php esc_html_e('Realización Musical', 'podcastwp'); ?></label>
-                        <input
-                            type="text"
-                            id="pwp_music_realization"
-                            name="pwp_music_realization"
-                            value="<?php echo esc_attr($meta['music_realization']); ?>"
-                            class="pwp-input"
-                        />
+                        <input type="text" id="pwp_music_realization" name="pwp_music_realization" value="<?php echo esc_attr($meta['music_realization']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_sound_engineer" class="pwp-label"><?php esc_html_e('Técnico en Sonido', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_sound_engineer" name="pwp_sound_engineer" value="<?php echo esc_attr($meta['sound_engineer']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_editing" class="pwp-label"><?php esc_html_e('Edición', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_editing" name="pwp_editing" value="<?php echo esc_attr($meta['editing']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_recorded_at" class="pwp-label"><?php esc_html_e('Grabado en', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_recorded_at" name="pwp_recorded_at" value="<?php echo esc_attr($meta['recorded_at']); ?>" class="pwp-input" placeholder="<?php esc_attr_e('Ej. Estudio Central', 'podcastwp'); ?>" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_recording_location" class="pwp-label"><?php esc_html_e('Lugar de grabación', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_recording_location" name="pwp_recording_location" value="<?php echo esc_attr($meta['recording_location']); ?>" class="pwp-input" placeholder="<?php esc_attr_e('Ej. Lima, Perú', 'podcastwp'); ?>" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_supported_by" class="pwp-label"><?php esc_html_e('Con el apoyo de', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_supported_by" name="pwp_supported_by" value="<?php echo esc_attr($meta['supported_by']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_sponsored_by" class="pwp-label"><?php esc_html_e('Con el auspicio de', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_sponsored_by" name="pwp_sponsored_by" value="<?php echo esc_attr($meta['sponsored_by']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_collaboration" class="pwp-label"><?php esc_html_e('Colaboración', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_collaboration" name="pwp_collaboration" value="<?php echo esc_attr($meta['collaboration']); ?>" class="pwp-input" />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_copyright" class="pwp-label"><?php esc_html_e('Derechos reservados', 'podcastwp'); ?></label>
+                        <input type="text" id="pwp_copyright" name="pwp_copyright" value="<?php echo esc_attr($meta['copyright']); ?>" class="pwp-input" placeholder="<?php esc_attr_e('Ej. © 2026 Todos los derechos reservados', 'podcastwp'); ?>" />
                     </div>
 
                     <div class="pwp-field">
                         <label for="pwp_season" class="pwp-label"><?php esc_html_e('Temporada (opcional)', 'podcastwp'); ?></label>
-                        <input
-                            type="number"
-                            id="pwp_season"
-                            name="pwp_season"
-                            min="1"
-                            max="999"
-                            value="<?php echo esc_attr($meta['season']); ?>"
-                            class="pwp-input"
-                            placeholder="1"
-                        />
+                        <input type="number" id="pwp_season" name="pwp_season" min="1" max="999" value="<?php echo esc_attr($meta['season']); ?>" class="pwp-input" placeholder="1" />
                     </div>
 
                     <div class="pwp-field">
                         <label for="pwp_episode" class="pwp-label"><?php esc_html_e('Episodio (opcional)', 'podcastwp'); ?></label>
-                        <input
-                            type="number"
-                            id="pwp_episode"
-                            name="pwp_episode"
-                            min="1"
-                            max="9999"
-                            value="<?php echo esc_attr($meta['episode']); ?>"
-                            class="pwp-input"
-                            placeholder="1"
-                        />
+                        <input type="number" id="pwp_episode" name="pwp_episode" min="1" max="9999" value="<?php echo esc_attr($meta['episode']); ?>" class="pwp-input" placeholder="1" />
                     </div>
 
                     <div class="pwp-field pwp-field--full">
@@ -574,9 +640,47 @@ final class AudioMetaBox
         update_post_meta($post_id, '_pwp_description', Validator::textarea(isset($_POST['pwp_description']) ? wp_unslash($_POST['pwp_description']) : '', 15000));
         update_post_meta($post_id, '_pwp_release_year', Validator::year(isset($_POST['pwp_release_year']) ? wp_unslash($_POST['pwp_release_year']) : ''));
         update_post_meta($post_id, '_pwp_author', Validator::text(isset($_POST['pwp_author']) ? wp_unslash($_POST['pwp_author']) : '', 160));
+        update_post_meta($post_id, '_pwp_interpreters', Validator::text(isset($_POST['pwp_interpreters']) ? wp_unslash($_POST['pwp_interpreters']) : '', 240));
         update_post_meta($post_id, '_pwp_music_production', Validator::text(isset($_POST['pwp_music_production']) ? wp_unslash($_POST['pwp_music_production']) : '', 160));
         update_post_meta($post_id, '_pwp_music_realization', Validator::text(isset($_POST['pwp_music_realization']) ? wp_unslash($_POST['pwp_music_realization']) : '', 160));
-        update_post_meta($post_id, '_pwp_campaign_name', Validator::text(isset($_POST['pwp_campaign_name']) ? wp_unslash($_POST['pwp_campaign_name']) : '', 160));
+        update_post_meta($post_id, '_pwp_sound_engineer', Validator::text(isset($_POST['pwp_sound_engineer']) ? wp_unslash($_POST['pwp_sound_engineer']) : '', 160));
+        update_post_meta($post_id, '_pwp_editing', Validator::text(isset($_POST['pwp_editing']) ? wp_unslash($_POST['pwp_editing']) : '', 160));
+        update_post_meta($post_id, '_pwp_recorded_at', Validator::text(isset($_POST['pwp_recorded_at']) ? wp_unslash($_POST['pwp_recorded_at']) : '', 160));
+        update_post_meta($post_id, '_pwp_recording_location', Validator::text(isset($_POST['pwp_recording_location']) ? wp_unslash($_POST['pwp_recording_location']) : '', 160));
+        update_post_meta($post_id, '_pwp_supported_by', Validator::text(isset($_POST['pwp_supported_by']) ? wp_unslash($_POST['pwp_supported_by']) : '', 200));
+        update_post_meta($post_id, '_pwp_sponsored_by', Validator::text(isset($_POST['pwp_sponsored_by']) ? wp_unslash($_POST['pwp_sponsored_by']) : '', 200));
+        update_post_meta($post_id, '_pwp_collaboration', Validator::text(isset($_POST['pwp_collaboration']) ? wp_unslash($_POST['pwp_collaboration']) : '', 200));
+        update_post_meta($post_id, '_pwp_copyright', Validator::text(isset($_POST['pwp_copyright']) ? wp_unslash($_POST['pwp_copyright']) : '', 200));
+
+        // Enlace de YouTube (opcional).
+        $raw_yt = isset($_POST['pwp_youtube_url']) ? trim((string) wp_unslash($_POST['pwp_youtube_url'])) : '';
+        if ($raw_yt !== '') {
+            $clean_yt = Validator::url($raw_yt);
+            $yt_host  = strtolower((string) wp_parse_url($clean_yt, PHP_URL_HOST));
+            $allowed_yt = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'music.youtube.com'];
+            if ($clean_yt !== '' && in_array($yt_host, $allowed_yt, true)) {
+                update_post_meta($post_id, '_pwp_youtube_url', $clean_yt);
+            } else {
+                $errors[] = __('El enlace de YouTube no es válido. Usa una URL de youtube.com o youtu.be.', 'podcastwp');
+                delete_post_meta($post_id, '_pwp_youtube_url');
+            }
+        } else {
+            delete_post_meta($post_id, '_pwp_youtube_url');
+        }
+
+        // Sincronización de Proyecto o Campaña (lista de taxonomía + texto manual).
+        $camp_term_id = isset($_POST['pwp_campaign_term_id']) ? absint($_POST['pwp_campaign_term_id']) : 0;
+        $camp_manual  = Validator::text(isset($_POST['pwp_campaign_name']) ? wp_unslash($_POST['pwp_campaign_name']) : '', 160);
+        if ($camp_term_id > 0) {
+            $term = get_term($camp_term_id, AudioTaxonomies::TAX_CAMPAIGN);
+            if ($term instanceof \WP_Term) {
+                wp_set_post_terms($post_id, [$camp_term_id], AudioTaxonomies::TAX_CAMPAIGN, false);
+                if ($camp_manual === '') {
+                    $camp_manual = $term->name;
+                }
+            }
+        }
+        update_post_meta($post_id, '_pwp_campaign_name', $camp_manual);
 
         $season  = isset($_POST['pwp_season']) && trim((string) $_POST['pwp_season']) !== ''
             ? (string) Validator::intRange(wp_unslash($_POST['pwp_season']), 1, 999, 1)
@@ -690,13 +794,23 @@ final class AudioMetaBox
             'file_size'         => (string) get_post_meta($post_id, '_pwp_file_size', true),
             'download_mode'     => $download_mode,
             'can_download'      => $can_download,
-            'track_name'        => (string) get_post_meta($post_id, '_pwp_track_name', true),
-            'description'       => (string) get_post_meta($post_id, '_pwp_description', true),
-            'release_year'      => (string) get_post_meta($post_id, '_pwp_release_year', true),
-            'author'            => (string) get_post_meta($post_id, '_pwp_author', true),
-            'music_production'  => (string) get_post_meta($post_id, '_pwp_music_production', true),
-            'music_realization' => (string) get_post_meta($post_id, '_pwp_music_realization', true),
-            'campaign_name'     => (string) get_post_meta($post_id, '_pwp_campaign_name', true),
+            'track_name'         => (string) get_post_meta($post_id, '_pwp_track_name', true),
+            'description'        => (string) get_post_meta($post_id, '_pwp_description', true),
+            'release_year'       => (string) get_post_meta($post_id, '_pwp_release_year', true),
+            'author'             => (string) get_post_meta($post_id, '_pwp_author', true),
+            'interpreters'       => (string) get_post_meta($post_id, '_pwp_interpreters', true),
+            'music_production'   => (string) get_post_meta($post_id, '_pwp_music_production', true),
+            'music_realization'  => (string) get_post_meta($post_id, '_pwp_music_realization', true),
+            'sound_engineer'     => (string) get_post_meta($post_id, '_pwp_sound_engineer', true),
+            'editing'            => (string) get_post_meta($post_id, '_pwp_editing', true),
+            'recorded_at'        => (string) get_post_meta($post_id, '_pwp_recorded_at', true),
+            'recording_location' => (string) get_post_meta($post_id, '_pwp_recording_location', true),
+            'supported_by'       => (string) get_post_meta($post_id, '_pwp_supported_by', true),
+            'sponsored_by'       => (string) get_post_meta($post_id, '_pwp_sponsored_by', true),
+            'collaboration'      => (string) get_post_meta($post_id, '_pwp_collaboration', true),
+            'copyright'          => (string) get_post_meta($post_id, '_pwp_copyright', true),
+            'youtube_url'        => (string) get_post_meta($post_id, '_pwp_youtube_url', true),
+            'campaign_name'      => (string) get_post_meta($post_id, '_pwp_campaign_name', true),
             'season'            => (string) get_post_meta($post_id, '_pwp_season', true),
             'episode'           => (string) get_post_meta($post_id, '_pwp_episode', true),
             'lyrics'            => (string) get_post_meta($post_id, '_pwp_lyrics', true),

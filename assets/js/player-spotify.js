@@ -69,6 +69,7 @@
 
             this.activeTrackId = null;
             this.driveAttempt = 0;
+            this.isRepeat = false;
             this.searchTimer = null;
 
             this.state = {
@@ -223,6 +224,11 @@
             this.audio.addEventListener('pause', () => this.syncPlayingState(false));
 
             this.audio.addEventListener('ended', () => {
+                if (this.isRepeat && this.activeTrackId) {
+                    this.audio.currentTime = 0;
+                    this.audio.play().catch(() => {});
+                    return;
+                }
                 this.syncPlayingState(false);
                 if (config.autoplayNext) {
                     this.playAdjacent(1);
@@ -344,6 +350,29 @@
             this.updateStickyTrack(track);
         }
 
+        toggleRepeat() {
+            this.isRepeat = !this.isRepeat;
+            document.querySelectorAll('[data-pwp-repeat]').forEach((btn) => {
+                btn.classList.toggle('is-active', this.isRepeat);
+                btn.setAttribute('aria-pressed', this.isRepeat ? 'true' : 'false');
+            });
+        }
+
+        skipSeconds(delta, trackId = null) {
+            const targetId = trackId || this.activeTrackId;
+            if (!targetId) return;
+
+            if (this.activeTrackId !== targetId) {
+                this.playTrack(targetId, Math.max(0, delta));
+                return;
+            }
+
+            const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : this.audio.currentTime + Math.max(0, delta);
+            const nextTime = Math.max(0, Math.min(duration, (this.audio.currentTime || 0) + delta));
+            this.audio.currentTime = nextTime;
+            this.syncProgressUI();
+        }
+
         playAdjacent(direction) {
             if (!this.trackOrder.length || !this.activeTrackId) return;
             const idx = this.trackOrder.indexOf(this.activeTrackId);
@@ -423,6 +452,7 @@
 
             const titleEl = this.drawer.querySelector('[data-pwp-drawer-title]');
             const subEl = this.drawer.querySelector('[data-pwp-drawer-subtitle]');
+            const ytEl = this.drawer.querySelector('[data-pwp-drawer-yt]');
             const descEl = this.drawer.querySelector('[data-pwp-drawer-description]');
             const creditsEl = this.drawer.querySelector('[data-pwp-drawer-credits]');
             const customEl = this.drawer.querySelector('[data-pwp-drawer-custom]');
@@ -430,6 +460,21 @@
 
             if (titleEl) titleEl.textContent = track.title || '';
             if (subEl) subEl.textContent = [track.author, track.year].filter(Boolean).join(' · ');
+            if (ytEl instanceof HTMLElement) {
+                ytEl.innerHTML = '';
+                if (track.youtubeUrl) {
+                    const ytLink = document.createElement('a');
+                    ytLink.href = track.youtubeUrl;
+                    ytLink.target = '_blank';
+                    ytLink.rel = 'noopener noreferrer';
+                    ytLink.className = 'pwp-action-btn pwp-action-btn--yt';
+                    ytLink.textContent = '▶ Ver video en YouTube';
+                    ytEl.appendChild(ytLink);
+                    ytEl.hidden = false;
+                } else {
+                    ytEl.hidden = true;
+                }
+            }
             if (descEl) descEl.innerHTML = track.descriptionHtml || '';
 
             if (creditsEl) {
@@ -558,6 +603,21 @@
                 const playBtn = target.closest('[data-pwp-play]');
                 if (playBtn) {
                     this.playTrack(Number(playBtn.getAttribute('data-pwp-play')));
+                    return;
+                }
+
+                // Retroceder / Avanzar 10s
+                const skipBtn = target.closest('[data-pwp-skip]');
+                if (skipBtn) {
+                    const delta = Number(skipBtn.getAttribute('data-pwp-skip') || 0);
+                    const tid = Number(skipBtn.getAttribute('data-track-id') || 0) || null;
+                    this.skipSeconds(delta, tid);
+                    return;
+                }
+
+                // Repetir (Loop)
+                if (target.closest('[data-pwp-repeat]')) {
+                    this.toggleRepeat();
                     return;
                 }
 
@@ -804,6 +864,11 @@
 
                     if (target.closest('[data-pwp-sticky-play]') && this.activeTrackId) {
                         this.playTrack(this.activeTrackId);
+                    } else if (target.closest('[data-pwp-skip]')) {
+                        const sb = target.closest('[data-pwp-skip]');
+                        this.skipSeconds(Number(sb ? sb.getAttribute('data-pwp-skip') : 0));
+                    } else if (target.closest('[data-pwp-repeat]')) {
+                        this.toggleRepeat();
                     } else if (target.closest('[data-pwp-sticky-prev]')) {
                         this.playAdjacent(-1);
                     } else if (target.closest('[data-pwp-sticky-next]')) {

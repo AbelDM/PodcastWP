@@ -131,21 +131,27 @@ final class Assets
      */
     private static function buildDynamicCss(array $a): string
     {
-        $primary   = (string) ($a['primary_color'] ?? '#1DB954');
-        $bg        = (string) ($a['bg_color'] ?? '#F6F7F9');
-        $card      = (string) ($a['card_color'] ?? '#FFFFFF');
-        $text      = (string) ($a['text_primary'] ?? '#141414');
-        $secondary = (string) ($a['text_secondary'] ?? '#5C626A');
-        $radius    = (int) ($a['border_radius'] ?? 12);
-        $custom    = trim((string) ($a['custom_css'] ?? ''));
+        $primary      = (string) ($a['primary_color'] ?? '#1DB954');
+        $bg           = (string) ($a['bg_color'] ?? '#F6F7F9');
+        $card         = (string) ($a['card_color'] ?? '#FFFFFF');
+        $text         = (string) ($a['text_primary'] ?? '#141414');
+        $secondary    = (string) ($a['text_secondary'] ?? '#5C626A');
+        $title_size   = (int) ($a['title_size'] ?? 16);
+        $title_color  = (string) ($a['title_color'] ?? $text);
+        $title_weight = (string) ($a['title_weight'] ?? '700');
+        $radius       = (int) ($a['border_radius'] ?? 12);
+        $custom       = trim((string) ($a['custom_css'] ?? ''));
 
         $css = sprintf(
-            ".pwp-app, .pwp-drawer, .pwp-sticky {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-radius: %dpx;\n}\n",
+            ".pwp-app, .pwp-drawer, .pwp-sticky {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-title-size: %dpx;\n  --pwp-title-color: %s;\n  --pwp-title-weight: %s;\n  --pwp-radius: %dpx;\n}\n",
             $primary,
             $bg,
             $card,
             $text,
             $secondary,
+            $title_size,
+            $title_color,
+            $title_weight,
             $radius
         );
 

@@ -452,6 +452,48 @@ final class SettingsPage
         </div>
 
         <div class="pwp-divider"></div>
+        <h2 class="pwp-section-title"><?php esc_html_e('Título de los audios (Tipografía)', 'podcastwp'); ?></h2>
+        <div class="pwp-grid-fields pwp-grid-fields--4" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+            <div class="pwp-field">
+                <label for="pwp_title_size" class="pwp-label"><?php esc_html_e('Tamaño del título (px)', 'podcastwp'); ?></label>
+                <input
+                    type="number"
+                    id="pwp_title_size"
+                    name="pwp_settings[appearance][title_size]"
+                    min="12"
+                    max="32"
+                    value="<?php echo esc_attr((string) ($a['title_size'] ?? 16)); ?>"
+                    class="pwp-input"
+                />
+            </div>
+
+            <div class="pwp-field">
+                <label for="pwp_title_weight" class="pwp-label"><?php esc_html_e('Grosor del título', 'podcastwp'); ?></label>
+                <select id="pwp_title_weight" name="pwp_settings[appearance][title_weight]" class="pwp-input">
+                    <option value="400" <?php selected((string) ($a['title_weight'] ?? '700'), '400'); ?>><?php esc_html_e('Normal (400)', 'podcastwp'); ?></option>
+                    <option value="500" <?php selected((string) ($a['title_weight'] ?? '700'), '500'); ?>><?php esc_html_e('Medio (500)', 'podcastwp'); ?></option>
+                    <option value="600" <?php selected((string) ($a['title_weight'] ?? '700'), '600'); ?>><?php esc_html_e('Semi-negrita (600)', 'podcastwp'); ?></option>
+                    <option value="700" <?php selected((string) ($a['title_weight'] ?? '700'), '700'); ?>><?php esc_html_e('Negrita (700)', 'podcastwp'); ?></option>
+                    <option value="800" <?php selected((string) ($a['title_weight'] ?? '700'), '800'); ?>><?php esc_html_e('Extra-negrita (800)', 'podcastwp'); ?></option>
+                </select>
+            </div>
+
+            <div class="pwp-field">
+                <label for="pwp_title_color" class="pwp-label"><?php esc_html_e('Color del título', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input
+                        type="color"
+                        id="pwp_title_color"
+                        name="pwp_settings[appearance][title_color]"
+                        value="<?php echo esc_attr((string) ($a['title_color'] ?? '#141414')); ?>"
+                        class="pwp-color-picker"
+                    />
+                    <code><?php echo esc_html((string) ($a['title_color'] ?? '#141414')); ?></code>
+                </div>
+            </div>
+        </div>
+
+        <div class="pwp-divider"></div>
         <div class="pwp-field pwp-field--full">
             <label for="pwp_custom_css" class="pwp-label"><?php esc_html_e('CSS personalizado', 'podcastwp'); ?></label>
             <textarea
@@ -877,6 +919,9 @@ final class SettingsPage
             'card_color'     => Validator::hexColor($in['card_color'] ?? $defaults['card_color'], '#FFFFFF'),
             'text_primary'   => Validator::hexColor($in['text_primary'] ?? $defaults['text_primary'], '#141414'),
             'text_secondary' => Validator::hexColor($in['text_secondary'] ?? $defaults['text_secondary'], '#5C626A'),
+            'title_size'     => Validator::intRange($in['title_size'] ?? 16, 12, 32, 16),
+            'title_color'    => Validator::hexColor($in['title_color'] ?? $defaults['title_color'], '#141414'),
+            'title_weight'   => Validator::inList($in['title_weight'] ?? '700', ['400', '500', '600', '700', '800'], '700'),
             'border_radius'  => Validator::intRange($in['border_radius'] ?? 12, 0, 32, 12),
             'custom_css'     => mb_substr($css, 0, 20000, 'UTF-8'),
         ];

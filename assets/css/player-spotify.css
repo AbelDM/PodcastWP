@@ -393,12 +393,32 @@
     min-width: 0;
 }
 
+.pwp-card__title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .pwp-card__title {
     margin: 0;
-    font-size: 16px;
-    font-weight: 700;
+    font-size: var(--pwp-title-size, 16px);
+    font-weight: var(--pwp-title-weight, 700);
     line-height: 1.3;
-    color: var(--pwp-text);
+    color: var(--pwp-title-color, var(--pwp-text));
+}
+
+.pwp-year-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(29, 185, 84, 0.14);
+    color: var(--pwp-primary);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
 }
 
 .pwp-card__meta {
@@ -776,9 +796,70 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-lyrics-content {
-    font-size: 16px;
-    line-height: 1.85;
-    white-space: pre-line;
+    font-size: 14.5px;
+    line-height: 1.42;
+    white-space: normal;
+}
+
+.pwp-lyrics-content p {
+    margin: 0 0 8px;
+    line-height: 1.42;
+}
+
+.pwp-lyrics-content p:last-child {
+    margin-bottom: 0;
+}
+
+.pwp-drawer__yt {
+    margin-bottom: 14px;
+}
+
+.pwp-app button.pwp-skip-btn,
+.pwp-sticky button.pwp-skip-btn {
+    padding: 4px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--pwp-border);
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pwp-app button.pwp-skip-btn:hover,
+.pwp-sticky button.pwp-skip-btn:hover {
+    color: var(--pwp-text);
+    border-color: var(--pwp-primary);
+    background: rgba(29, 185, 84, 0.1);
+}
+
+.pwp-app button.pwp-repeat-btn.is-active,
+.pwp-sticky button.pwp-repeat-btn.is-active {
+    color: var(--pwp-primary);
+    background: rgba(29, 185, 84, 0.16);
+}
+
+.pwp-app a.pwp-action-btn--yt,
+.pwp-drawer a.pwp-action-btn--yt {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 0, 0, 0.28);
+    background: rgba(255, 0, 0, 0.08);
+    color: #cc0000;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.pwp-app a.pwp-action-btn--yt:hover,
+.pwp-drawer a.pwp-action-btn--yt:hover {
+    background: #ff0000;
+    border-color: #ff0000;
+    color: #ffffff;
 }
 
 /* ==========================================================================

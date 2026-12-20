@@ -641,6 +641,22 @@
         });
     };
 
+    /**
+     * Sincroniza el selector de Proyecto / Campaña (taxonomía) con el campo de texto manual.
+     */
+    const initCampaignSync = () => {
+        const select = document.getElementById('pwp_campaign_term_id');
+        const input = document.getElementById('pwp_campaign_name');
+        if (!(select instanceof HTMLSelectElement) || !(input instanceof HTMLInputElement)) return;
+
+        select.addEventListener('change', () => {
+            const opt = select.options[select.selectedIndex];
+            if (opt && opt.value !== '0' && opt.dataset.name) {
+                input.value = opt.dataset.name;
+            }
+        });
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         initMetaboxTabs();
         initSourceSelector();
@@ -649,5 +665,6 @@
         initCustomFieldsBuilder();
         initColorPickerLabels();
         initPlaylistBuilder();
+        initCampaignSync();
     });
 })();

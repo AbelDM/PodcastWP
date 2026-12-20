@@ -342,10 +342,16 @@ final class PlayerRenderer
 
         $credits = [];
         if (!empty($player['show_author']) && $meta['author'] !== '') {
-            $credits[] = ['label' => __('Autor / Intérprete', 'podcastwp'), 'value' => $meta['author']];
+            $credits[] = ['label' => __('Autor / Compositor', 'podcastwp'), 'value' => $meta['author']];
+        }
+        if ($meta['interpreters'] !== '') {
+            $credits[] = ['label' => __('Intérprete o Intérpretes', 'podcastwp'), 'value' => $meta['interpreters']];
         }
         if (!empty($player['show_year']) && $meta['release_year'] !== '') {
-            $credits[] = ['label' => __('Año', 'podcastwp'), 'value' => $meta['release_year']];
+            $credits[] = ['label' => __('Año de lanzamiento', 'podcastwp'), 'value' => $meta['release_year']];
+        }
+        if (!empty($player['show_campaign']) && $campaign_label !== '') {
+            $credits[] = ['label' => __('Proyecto / Campaña', 'podcastwp'), 'value' => $campaign_label];
         }
         if (!empty($player['show_production']) && $meta['music_production'] !== '') {
             $credits[] = ['label' => __('Producción Musical', 'podcastwp'), 'value' => $meta['music_production']];
@@ -353,8 +359,29 @@ final class PlayerRenderer
         if (!empty($player['show_realization']) && $meta['music_realization'] !== '') {
             $credits[] = ['label' => __('Realización Musical', 'podcastwp'), 'value' => $meta['music_realization']];
         }
-        if (!empty($player['show_campaign']) && $campaign_label !== '') {
-            $credits[] = ['label' => __('Proyecto / Campaña', 'podcastwp'), 'value' => $campaign_label];
+        if ($meta['sound_engineer'] !== '') {
+            $credits[] = ['label' => __('Técnico en Sonido', 'podcastwp'), 'value' => $meta['sound_engineer']];
+        }
+        if ($meta['editing'] !== '') {
+            $credits[] = ['label' => __('Edición', 'podcastwp'), 'value' => $meta['editing']];
+        }
+        if ($meta['recorded_at'] !== '') {
+            $credits[] = ['label' => __('Grabado en', 'podcastwp'), 'value' => $meta['recorded_at']];
+        }
+        if ($meta['recording_location'] !== '') {
+            $credits[] = ['label' => __('Lugar de grabación', 'podcastwp'), 'value' => $meta['recording_location']];
+        }
+        if ($meta['supported_by'] !== '') {
+            $credits[] = ['label' => __('Con el apoyo de', 'podcastwp'), 'value' => $meta['supported_by']];
+        }
+        if ($meta['sponsored_by'] !== '') {
+            $credits[] = ['label' => __('Con el auspicio de', 'podcastwp'), 'value' => $meta['sponsored_by']];
+        }
+        if ($meta['collaboration'] !== '') {
+            $credits[] = ['label' => __('Colaboración', 'podcastwp'), 'value' => $meta['collaboration']];
+        }
+        if ($meta['copyright'] !== '') {
+            $credits[] = ['label' => __('Derechos reservados', 'podcastwp'), 'value' => $meta['copyright']];
         }
         if (!empty($player['show_episode']) && ($meta['season'] !== '' || $meta['episode'] !== '')) {
             $ep_parts = [];
@@ -379,8 +406,9 @@ final class PlayerRenderer
         return [
             'id'              => $post_id,
             'title'           => $title,
-            'author'          => $meta['author'],
+            'author'          => $meta['interpreters'] !== '' ? $meta['interpreters'] : $meta['author'],
             'year'            => $meta['release_year'],
+            'youtubeUrl'      => $meta['youtube_url'],
             'campaign'        => $campaign_label,
             'cover'           => $cover,
             'sourceType'      => $meta['source_type'],
