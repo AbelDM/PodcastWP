@@ -169,7 +169,8 @@
                 plType: '',
                 plYear: '',
                 plSearch: '',
-                plSort: 'manual',
+                plSort: root.dataset.plOrder || 'manual',
+                plDefaultSort: root.dataset.plOrder || 'manual',
                 plPage: 1,
                 plPerPage: Number(root.dataset.plPerPage || 0),
             };
@@ -1003,6 +1004,49 @@
                     window.requestAnimationFrame(() => {
                         this.waveforms.forEach((wf) => wf.draw());
                     });
+                    return;
+                }
+
+                // Limpiar filtros de Playlist
+                if (target.closest('[data-pwp-pl-clear]')) {
+                    this.state.plSearch = '';
+                    this.state.plYear = '';
+                    this.state.plType = '';
+                    this.state.plSort = this.state.plDefaultSort || 'manual';
+                    this.state.plPage = 1;
+
+                    const sInput = this.root.querySelector('[data-pwp-pl-search]');
+                    const ySel = this.root.querySelector('[data-pwp-pl-filter-year]');
+                    const tSel = this.root.querySelector('[data-pwp-pl-filter-select]');
+                    const oSel = this.root.querySelector('[data-pwp-pl-sort]');
+                    if (sInput instanceof HTMLInputElement) sInput.value = '';
+                    if (ySel instanceof HTMLSelectElement) ySel.value = '';
+                    if (tSel instanceof HTMLSelectElement) tSel.value = '';
+                    if (oSel instanceof HTMLSelectElement) oSel.value = this.state.plSort;
+
+                    this.applyPlaylistFilterAndSort();
+                    return;
+                }
+
+                // Limpiar filtros de Galería General
+                if (target.closest('[data-pwp-clear-filters]')) {
+                    this.state.tipo = '';
+                    this.state.campana = '';
+                    this.state.anio = '';
+                    this.state.search = '';
+                    this.state.paged = 1;
+
+                    const sInput = this.root.querySelector('[data-pwp-search]');
+                    const cSel = this.root.querySelector('[data-pwp-filter-campaign]');
+                    const ySel = this.root.querySelector('[data-pwp-filter-year]');
+                    if (sInput instanceof HTMLInputElement) sInput.value = '';
+                    if (cSel instanceof HTMLSelectElement) cSel.value = '';
+                    if (ySel instanceof HTMLSelectElement) ySel.value = '';
+
+                    this.root.querySelectorAll('[data-pwp-filter-type]').forEach((b) => {
+                        b.classList.toggle('is-active', (b.getAttribute('data-pwp-filter-type') || '') === '');
+                    });
+                    this.fetchFiltered(false);
                     return;
                 }
 

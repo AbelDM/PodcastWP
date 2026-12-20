@@ -27,6 +27,7 @@ $tracks       = $data['tracks'] ?? [];
 $max_pages    = (int) ($data['max_pages'] ?? 1);
 $sticky_on    = !empty($general['sticky_player']);
 $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) : 0;
+$pl_order_val = $is_playlist ? (string) ($playlist['settings']['order_mode'] ?? 'manual') : 'manual';
 ?>
 <div
     id="<?php echo esc_attr($instance_id); ?>"
@@ -41,6 +42,7 @@ $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) :
     data-paged="1"
     data-max-pages="<?php echo esc_attr((string) $max_pages); ?>"
     data-pl-per-page="<?php echo esc_attr((string) $pl_per_page); ?>"
+    data-pl-order="<?php echo esc_attr($pl_order_val); ?>"
 >
     <?php if ($is_playlist) : ?>
         <?php
@@ -84,29 +86,11 @@ $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) :
         }
         krsort($pl_years, SORT_NUMERIC);
 
-        // Construir barra horizontal de controles de la playlist (en una sola línea).
+        // Construir barra horizontal de controles de la playlist (buscador primero y ancho, luego año, otros filtros, limpiar y vista).
         ob_start();
         if ($pl_filters || $pl_sort || $pl_views) :
             ?>
             <div class="pwp-pl-inline-bar">
-                <?php if ($pl_filters && count($pl_types) > 1) : ?>
-                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-select aria-label="<?php esc_attr_e('Filtrar por tipo', 'podcastwp'); ?>">
-                        <option value=""><?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?></option>
-                        <?php foreach ($pl_types as $slug => $name) : ?>
-                            <option value="<?php echo esc_attr($slug); ?>"><?php echo esc_html($name); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                <?php endif; ?>
-
-                <?php if ($pl_filters && $pl_years !== []) : ?>
-                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-year aria-label="<?php esc_attr_e('Filtrar por año de lanzamiento', 'podcastwp'); ?>">
-                        <option value=""><?php esc_html_e('Todos los años', 'podcastwp'); ?></option>
-                        <?php foreach ($pl_years as $yr) : ?>
-                            <option value="<?php echo esc_attr($yr); ?>"><?php echo esc_html($yr); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                <?php endif; ?>
-
                 <?php if ($pl_filters) : ?>
                     <div class="pwp-search-wrap pwp-pl-search-wrap">
                         <input
@@ -119,6 +103,24 @@ $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) :
                     </div>
                 <?php endif; ?>
 
+                <?php if ($pl_filters && $pl_years !== []) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-year aria-label="<?php esc_attr_e('Filtrar por año de lanzamiento', 'podcastwp'); ?>">
+                        <option value=""><?php esc_html_e('Todos los años', 'podcastwp'); ?></option>
+                        <?php foreach ($pl_years as $yr) : ?>
+                            <option value="<?php echo esc_attr($yr); ?>"><?php echo esc_html($yr); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+
+                <?php if ($pl_filters && count($pl_types) > 1) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-select aria-label="<?php esc_attr_e('Filtrar por tipo', 'podcastwp'); ?>">
+                        <option value=""><?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?></option>
+                        <?php foreach ($pl_types as $slug => $name) : ?>
+                            <option value="<?php echo esc_attr($slug); ?>"><?php echo esc_html($name); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+
                 <?php if ($pl_sort) : ?>
                     <select class="pwp-select pwp-pl-select" data-pwp-pl-sort aria-label="<?php esc_attr_e('Ordenar pistas', 'podcastwp'); ?>">
                         <option value="manual" <?php selected($pl_order, 'manual'); ?>><?php esc_html_e('Orden original', 'podcastwp'); ?></option>
@@ -129,6 +131,12 @@ $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) :
                         <option value="year_desc" <?php selected($pl_order, 'year_desc'); ?>><?php esc_html_e('Año (reciente)', 'podcastwp'); ?></option>
                         <option value="year_asc" <?php selected($pl_order, 'year_asc'); ?>><?php esc_html_e('Año (antiguo)', 'podcastwp'); ?></option>
                     </select>
+                <?php endif; ?>
+
+                <?php if ($pl_filters || $pl_sort) : ?>
+                    <button type="button" class="pwp-clear-btn" data-pwp-pl-clear>
+                        <?php esc_html_e('Limpiar filtros', 'podcastwp'); ?>
+                    </button>
                 <?php endif; ?>
 
                 <?php if ($pl_views) : ?>
@@ -283,6 +291,12 @@ $pl_per_page  = $is_playlist ? (int) ($playlist['settings']['per_page'] ?? 12) :
                                     aria-label="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar')); ?>"
                                 />
                             </div>
+                        <?php endif; ?>
+
+                        <?php if ($show_types || $show_campaign || $show_search || !empty($years)) : ?>
+                            <button type="button" class="pwp-clear-btn" data-pwp-clear-filters>
+                                <?php esc_html_e('Limpiar filtros', 'podcastwp'); ?>
+                            </button>
                         <?php endif; ?>
 
                         <?php if ($show_views) : ?>

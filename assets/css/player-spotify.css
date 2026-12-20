@@ -1563,8 +1563,8 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-pl-search-wrap {
-    flex: 1 1 380px !important;
-    min-width: 260px !important;
+    flex: 4 1 420px !important;
+    min-width: 280px !important;
     max-width: none !important;
 }
 
@@ -1573,6 +1573,27 @@ body.admin-bar .pwp-drawer {
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
+}
+
+.pwp-app button.pwp-clear-btn {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pwp-app button.pwp-clear-btn:hover {
+    color: var(--pwp-text);
+    border-color: var(--pwp-primary);
+    background: rgba(29, 185, 84, 0.1);
 }
 
 .pwp-pl-inline-bar .pwp-search-input,
