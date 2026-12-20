@@ -345,7 +345,26 @@ final class PlayerRenderer
             $credits[] = ['label' => __('Autor / Compositor', 'podcastwp'), 'value' => $meta['author']];
         }
         if ($meta['interpreters'] !== '') {
-            $credits[] = ['label' => __('Intérprete o Intérpretes', 'podcastwp'), 'value' => $meta['interpreters']];
+            $interp_lines = preg_split('/\r\n|\r|\n/', trim($meta['interpreters']));
+            if (is_array($interp_lines) && count($interp_lines) === 1 && str_contains($interp_lines[0], ',')) {
+                $interp_lines = explode(',', $interp_lines[0]);
+            }
+            $interp_items = is_array($interp_lines)
+                ? array_values(array_filter(array_map('trim', $interp_lines), static fn (string $v): bool => $v !== ''))
+                : [];
+
+            if (count($interp_items) > 1) {
+                $credits[] = [
+                    'label' => __('Intérpretes', 'podcastwp'),
+                    'value' => implode(', ', $interp_items),
+                    'items' => $interp_items,
+                ];
+            } elseif (count($interp_items) === 1) {
+                $credits[] = [
+                    'label' => __('Intérprete', 'podcastwp'),
+                    'value' => $interp_items[0],
+                ];
+            }
         }
         if (!empty($player['show_year']) && $meta['release_year'] !== '') {
             $credits[] = ['label' => __('Año de lanzamiento', 'podcastwp'), 'value' => $meta['release_year']];
@@ -406,7 +425,7 @@ final class PlayerRenderer
         return [
             'id'              => $post_id,
             'title'           => $title,
-            'author'          => $meta['interpreters'] !== '' ? $meta['interpreters'] : $meta['author'],
+            'author'          => $meta['author'],
             'year'            => $meta['release_year'],
             'youtubeUrl'      => $meta['youtube_url'],
             'campaign'        => $campaign_label,

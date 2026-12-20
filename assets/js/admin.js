@@ -657,6 +657,31 @@
         });
     };
 
+    /**
+     * Permite añadir intérpretes guardados previamente haciendo clic en los chips de sugerencia.
+     */
+    const initInterpreterChips = () => {
+        const textarea = document.getElementById('pwp_interpreters');
+        if (!(textarea instanceof HTMLTextAreaElement)) return;
+
+        document.querySelectorAll('[data-pwp-add-interpreter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const name = (btn.getAttribute('data-pwp-add-interpreter') || '').trim();
+                if (!name) return;
+
+                const lines = textarea.value
+                    .split(/\r?\n/)
+                    .map((l) => l.trim())
+                    .filter(Boolean);
+
+                if (!lines.includes(name)) {
+                    lines.push(name);
+                    textarea.value = lines.join('\n');
+                }
+            });
+        });
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         initMetaboxTabs();
         initSourceSelector();
@@ -666,5 +691,6 @@
         initColorPickerLabels();
         initPlaylistBuilder();
         initCampaignSync();
+        initInterpreterChips();
     });
 })();

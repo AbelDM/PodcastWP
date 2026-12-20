@@ -141,16 +141,20 @@ $track_id = (int) $track['id'];
             <?php $st = is_array($track['stats'] ?? null) ? $track['stats'] : ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0]; ?>
             <div class="pwp-card__stats" aria-label="<?php esc_attr_e('Estadísticas del audio', 'podcastwp'); ?>">
                 <span class="pwp-stat" title="<?php esc_attr_e('Vistas', 'podcastwp'); ?>">
-                    👁 <span data-pwp-count="view"><?php echo esc_html((string) ($st['view'] ?? 0)); ?></span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span data-pwp-count="view"><?php echo esc_html((string) ($st['view'] ?? 0)); ?></span>
                 </span>
                 <span class="pwp-stat" title="<?php esc_attr_e('Reproducciones', 'podcastwp'); ?>">
-                    ▶ <span data-pwp-count="play"><?php echo esc_html((string) ($st['play'] ?? 0)); ?></span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                    <span data-pwp-count="play"><?php echo esc_html((string) ($st['play'] ?? 0)); ?></span>
                 </span>
                 <span class="pwp-stat" title="<?php esc_attr_e('Descargas', 'podcastwp'); ?>">
-                    ⬇ <span data-pwp-count="download"><?php echo esc_html((string) ($st['download'] ?? 0)); ?></span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span data-pwp-count="download"><?php echo esc_html((string) ($st['download'] ?? 0)); ?></span>
                 </span>
                 <span class="pwp-stat" title="<?php esc_attr_e('Compartidos', 'podcastwp'); ?>">
-                    ↗ <span data-pwp-count="share"><?php echo esc_html((string) ($st['share'] ?? 0)); ?></span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <span data-pwp-count="share"><?php echo esc_html((string) ($st['share'] ?? 0)); ?></span>
                 </span>
             </div>
         <?php endif; ?>

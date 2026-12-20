@@ -484,7 +484,18 @@
                     const dt = document.createElement('dt');
                     const dd = document.createElement('dd');
                     dt.textContent = item.label;
-                    dd.textContent = item.value;
+                    if (Array.isArray(item.items) && item.items.length > 1) {
+                        const ul = document.createElement('ul');
+                        ul.className = 'pwp-credit-ul';
+                        item.items.forEach((name) => {
+                            const li = document.createElement('li');
+                            li.textContent = name;
+                            ul.appendChild(li);
+                        });
+                        dd.appendChild(ul);
+                    } else {
+                        dd.textContent = item.value;
+                    }
                     wrap.append(dt, dd);
                     creditsEl.appendChild(wrap);
                 });

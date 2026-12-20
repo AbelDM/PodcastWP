@@ -1155,3 +1155,222 @@ body.admin-bar .pwp-drawer {
         height: 112px;
     }
 }
+
+/* ==========================================================================
+   Estética Moderna, Lista de Intérpretes y Responsive Móvil/Tablet (v1.5.0)
+   ========================================================================== */
+.pwp-card {
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    border-radius: calc(var(--pwp-radius) + 2px);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.22s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.pwp-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.11);
+}
+
+.pwp-theme-dark .pwp-card {
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.32);
+}
+
+.pwp-card__media::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 44%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent);
+    pointer-events: none;
+}
+
+.pwp-card__cover {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pwp-card:hover .pwp-card__cover {
+    transform: scale(1.04);
+}
+
+.pwp-card__type-badge {
+    z-index: 2;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 4px 11px;
+    font-size: 11px;
+}
+
+.pwp-card__play {
+    z-index: 2;
+}
+
+.pwp-app button.pwp-play-btn {
+    box-shadow: 0 8px 22px rgba(29, 185, 84, 0.4);
+}
+
+@keyframes pwpPulseRing {
+    0% {
+        box-shadow: 0 0 0 0 rgba(29, 185, 84, 0.55);
+    }
+    70% {
+        box-shadow: 0 0 0 12px rgba(29, 185, 84, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(29, 185, 84, 0);
+    }
+}
+
+.pwp-card.is-playing button.pwp-play-btn {
+    animation: pwpPulseRing 1.8s infinite;
+}
+
+.pwp-card__player {
+    background: rgba(15, 23, 42, 0.035);
+    border: 1px solid var(--pwp-border);
+    border-radius: calc(var(--pwp-radius) - 2px);
+    padding: 10px 12px;
+}
+
+.pwp-theme-dark .pwp-card__player {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.pwp-card__controls-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
+.pwp-inline-controls {
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pwp-card__stats {
+    gap: 10px;
+}
+
+.pwp-stat {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.045);
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.pwp-theme-dark .pwp-stat {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.pwp-app button.pwp-action-btn,
+.pwp-app a.pwp-action-btn {
+    background: var(--pwp-bg);
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.pwp-credit-ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    list-style: disc;
+}
+
+.pwp-credit-ul li {
+    margin: 2px 0;
+    line-height: 1.4;
+}
+
+/* Responsive Tablets (<= 992px) */
+@media (max-width: 992px) {
+    .pwp-app {
+        padding: 18px;
+    }
+
+    .pwp-toolbar__controls {
+        gap: 8px;
+    }
+
+    .pwp-select {
+        flex: 1 1 180px;
+    }
+
+    .pwp-sticky__inner {
+        grid-template-columns: minmax(140px, 0.9fr) 1.5fr auto;
+        gap: 10px;
+    }
+}
+
+/* Responsive Móviles (<= 640px) */
+@media (max-width: 640px) {
+    .pwp-app {
+        padding: 14px;
+        border-radius: var(--pwp-radius);
+    }
+
+    .pwp-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .pwp-filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .pwp-app button.pwp-pill {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .pwp-toolbar__controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pwp-select,
+    .pwp-search-wrap {
+        width: 100%;
+        flex: 1 1 auto;
+    }
+
+    .pwp-view-switcher {
+        align-self: flex-end;
+    }
+
+    .pwp-card {
+        padding: 14px;
+    }
+
+    .pwp-card__actions {
+        gap: 6px;
+    }
+
+    .pwp-app button.pwp-action-btn,
+    .pwp-app a.pwp-action-btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 8px 10px;
+    }
+
+    .pwp-drawer {
+        width: 100vw;
+    }
+
+    .pwp-sticky {
+        padding: 8px 12px;
+    }
+
+    .pwp-sticky__inner {
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+    }
+
+    .pwp-sticky__buttons {
+        gap: 4px;
+    }
+}

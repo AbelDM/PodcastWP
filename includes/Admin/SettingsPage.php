@@ -338,6 +338,27 @@ final class SettingsPage
         </div>
 
         <div class="pwp-divider"></div>
+        <h2 class="pwp-section-title"><?php esc_html_e('Filtros visibles en la galería', 'podcastwp'); ?></h2>
+        <div class="pwp-checkbox-grid">
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[general][show_filter_types]" value="1" <?php checked(!empty($g['show_filter_types']), true); ?> />
+                <span><?php esc_html_e('Mostrar filtro por Tipos de audio (Podcast, Música, etc.)', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[general][show_filter_campaign]" value="1" <?php checked(!empty($g['show_filter_campaign']), true); ?> />
+                <span><?php esc_html_e('Mostrar desplegable de Campañas / Proyectos', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[general][show_filter_search]" value="1" <?php checked(!empty($g['show_filter_search']), true); ?> />
+                <span><?php esc_html_e('Mostrar buscador en tiempo real', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[general][show_view_switcher]" value="1" <?php checked(!empty($g['show_view_switcher']), true); ?> />
+                <span><?php esc_html_e('Mostrar selector de vista (Grid / Lista / Compacto)', 'podcastwp'); ?></span>
+            </label>
+        </div>
+
+        <div class="pwp-divider"></div>
         <h2 class="pwp-section-title"><?php esc_html_e('Redes sociales para compartir', 'podcastwp'); ?></h2>
         <div class="pwp-checkbox-grid">
             <?php foreach ($network_labels as $key => $label) : ?>
@@ -881,10 +902,14 @@ final class SettingsPage
         }
 
         return [
-            'default_view'    => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
-            'grid_columns'    => Validator::intRange($in['grid_columns'] ?? 3, 1, 6, 3),
-            'per_page'        => Validator::intRange($in['per_page'] ?? 12, 1, 100, 12),
-            'sticky_player'   => Validator::bool($in['sticky_player'] ?? false),
+            'default_view'         => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
+            'grid_columns'         => Validator::intRange($in['grid_columns'] ?? 3, 1, 6, 3),
+            'per_page'             => Validator::intRange($in['per_page'] ?? 12, 1, 100, 12),
+            'sticky_player'        => Validator::bool($in['sticky_player'] ?? false),
+            'show_filter_types'    => Validator::bool($in['show_filter_types'] ?? false),
+            'show_filter_campaign' => Validator::bool($in['show_filter_campaign'] ?? false),
+            'show_filter_search'   => Validator::bool($in['show_filter_search'] ?? false),
+            'show_view_switcher'   => Validator::bool($in['show_view_switcher'] ?? false),
             'text_play'       => Validator::text($in['text_play'] ?? $defaults['text_play'], 60),
             'text_pause'      => Validator::text($in['text_pause'] ?? $defaults['text_pause'], 60),
             'text_download'   => Validator::text($in['text_download'] ?? $defaults['text_download'], 60),

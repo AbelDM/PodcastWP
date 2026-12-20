@@ -81,61 +81,78 @@ $sticky_on    = !empty($general['sticky_player']);
             </div>
         </header>
     <?php elseif (!$is_single) : ?>
-        <header class="pwp-toolbar">
-            <div class="pwp-filters" role="group" aria-label="<?php esc_attr_e('Filtrar audios por tipo', 'podcastwp'); ?>">
-                <button
-                    type="button"
-                    class="pwp-pill<?php echo $args['tipo'] === '' ? ' is-active' : ''; ?>"
-                    data-pwp-filter-type=""
-                >
-                    <?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?>
-                </button>
-                <?php foreach ($types as $term) : ?>
-                    <button
-                        type="button"
-                        class="pwp-pill<?php echo $args['tipo'] === $term->slug ? ' is-active' : ''; ?>"
-                        data-pwp-filter-type="<?php echo esc_attr($term->slug); ?>"
-                    >
-                        <?php echo esc_html($term->name); ?>
-                    </button>
-                <?php endforeach; ?>
-            </div>
-
-            <div class="pwp-toolbar__controls">
-                <?php if ($campaigns !== []) : ?>
-                    <select class="pwp-select" data-pwp-filter-campaign aria-label="<?php esc_attr_e('Filtrar por campaña', 'podcastwp'); ?>">
-                        <option value=""><?php esc_html_e('Todas las campañas', 'podcastwp'); ?></option>
-                        <?php foreach ($campaigns as $camp) : ?>
-                            <option value="<?php echo esc_attr($camp->slug); ?>" <?php selected($args['campana'], $camp->slug); ?>>
-                                <?php echo esc_html($camp->name); ?>
-                            </option>
+        <?php
+        $show_types    = !empty($general['show_filter_types']) && $types !== [];
+        $show_campaign = !empty($general['show_filter_campaign']) && $campaigns !== [];
+        $show_search   = !empty($general['show_filter_search']);
+        $show_views    = !empty($general['show_view_switcher']);
+        $has_toolbar   = $show_types || $show_campaign || $show_search || $show_views;
+        ?>
+        <?php if ($has_toolbar) : ?>
+            <header class="pwp-toolbar">
+                <?php if ($show_types) : ?>
+                    <div class="pwp-filters" role="group" aria-label="<?php esc_attr_e('Filtrar audios por tipo', 'podcastwp'); ?>">
+                        <button
+                            type="button"
+                            class="pwp-pill<?php echo $args['tipo'] === '' ? ' is-active' : ''; ?>"
+                            data-pwp-filter-type=""
+                        >
+                            <?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?>
+                        </button>
+                        <?php foreach ($types as $term) : ?>
+                            <button
+                                type="button"
+                                class="pwp-pill<?php echo $args['tipo'] === $term->slug ? ' is-active' : ''; ?>"
+                                data-pwp-filter-type="<?php echo esc_attr($term->slug); ?>"
+                            >
+                                <?php echo esc_html($term->name); ?>
+                            </button>
                         <?php endforeach; ?>
-                    </select>
+                    </div>
                 <?php endif; ?>
 
-                <div class="pwp-search-wrap">
-                    <input
-                        type="search"
-                        class="pwp-search-input"
-                        data-pwp-search
-                        placeholder="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar...')); ?>"
-                        aria-label="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar')); ?>"
-                    />
-                </div>
+                <?php if ($show_campaign || $show_search || $show_views) : ?>
+                    <div class="pwp-toolbar__controls">
+                        <?php if ($show_campaign) : ?>
+                            <select class="pwp-select" data-pwp-filter-campaign aria-label="<?php esc_attr_e('Filtrar por campaña', 'podcastwp'); ?>">
+                                <option value=""><?php esc_html_e('Todas las campañas', 'podcastwp'); ?></option>
+                                <?php foreach ($campaigns as $camp) : ?>
+                                    <option value="<?php echo esc_attr($camp->slug); ?>" <?php selected($args['campana'], $camp->slug); ?>>
+                                        <?php echo esc_html($camp->name); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php endif; ?>
 
-                <div class="pwp-view-switcher" role="group" aria-label="<?php esc_attr_e('Cambiar vista', 'podcastwp'); ?>">
-                    <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'grid' ? ' is-active' : ''; ?>" data-pwp-set-view="grid" title="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
-                    </button>
-                    <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'list' ? ' is-active' : ''; ?>" data-pwp-set-view="list" title="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
-                    </button>
-                    <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'compact' ? ' is-active' : ''; ?>" data-pwp-set-view="compact" title="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h18v2H3V9zm0 4h18v2H3v-2zm0 4h18v2H3v-2z"/></svg>
-                    </button>
-                </div>
-            </div>
-        </header>
+                        <?php if ($show_search) : ?>
+                            <div class="pwp-search-wrap">
+                                <input
+                                    type="search"
+                                    class="pwp-search-input"
+                                    data-pwp-search
+                                    placeholder="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar...')); ?>"
+                                    aria-label="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar')); ?>"
+                                />
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($show_views) : ?>
+                            <div class="pwp-view-switcher" role="group" aria-label="<?php esc_attr_e('Cambiar vista', 'podcastwp'); ?>">
+                                <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'grid' ? ' is-active' : ''; ?>" data-pwp-set-view="grid" title="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+                                </button>
+                                <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'list' ? ' is-active' : ''; ?>" data-pwp-set-view="list" title="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+                                </button>
+                                <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'compact' ? ' is-active' : ''; ?>" data-pwp-set-view="compact" title="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h18v2H3V9zm0 4h18v2H3v-2zm0 4h18v2H3v-2z"/></svg>
+                                </button>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            </header>
+        <?php endif; ?>
     <?php endif; ?>
 
     <div
