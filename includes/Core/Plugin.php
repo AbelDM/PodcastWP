@@ -119,6 +119,25 @@ final class Plugin
         }
 
         if ($installed_version !== PWP_VERSION) {
+            // Migrar instalaciones previas que tenían el tema dark por defecto de v1.0-1.2 al nuevo modo light.
+            if ($installed_version !== '' && version_compare($installed_version, '1.3.0', '<')) {
+                $saved = get_option('pwp_settings', []);
+                if (
+                    is_array($saved)
+                    && isset($saved['appearance'])
+                    && is_array($saved['appearance'])
+                    && ($saved['appearance']['theme_mode'] ?? '') === 'dark'
+                    && strtoupper((string) ($saved['appearance']['bg_color'] ?? '')) === '#121212'
+                ) {
+                    $saved['appearance']['theme_mode']     = 'light';
+                    $saved['appearance']['bg_color']       = '#F6F7F9';
+                    $saved['appearance']['card_color']     = '#FFFFFF';
+                    $saved['appearance']['text_primary']   = '#141414';
+                    $saved['appearance']['text_secondary'] = '#5C626A';
+                    update_option('pwp_settings', $saved, false);
+                }
+            }
+
             update_option('pwp_version', PWP_VERSION, false);
             $needs_flush = true;
         }
@@ -181,6 +200,7 @@ final class Plugin
         return [
             'general' => [
                 'default_view'        => 'grid', // grid | list | compact
+                'grid_columns'        => 3,
                 'per_page'            => 12,
                 'sticky_player'       => true,
                 'text_play'           => 'Reproducir',
@@ -203,12 +223,12 @@ final class Plugin
                 ],
             ],
             'appearance' => [
-                'theme_mode'      => 'dark', // dark | light | auto
+                'theme_mode'      => 'light', // light | dark | auto
                 'primary_color'   => '#1DB954',
-                'bg_color'        => '#121212',
-                'card_color'      => '#181818',
-                'text_primary'    => '#FFFFFF',
-                'text_secondary'  => '#B3B3B3',
+                'bg_color'        => '#F6F7F9',
+                'card_color'      => '#FFFFFF',
+                'text_primary'    => '#141414',
+                'text_secondary'  => '#5C626A',
                 'border_radius'   => 12,
                 'custom_css'      => '',
             ],

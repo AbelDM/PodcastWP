@@ -132,15 +132,15 @@ final class Assets
     private static function buildDynamicCss(array $a): string
     {
         $primary   = (string) ($a['primary_color'] ?? '#1DB954');
-        $bg        = (string) ($a['bg_color'] ?? '#121212');
-        $card      = (string) ($a['card_color'] ?? '#181818');
-        $text      = (string) ($a['text_primary'] ?? '#FFFFFF');
-        $secondary = (string) ($a['text_secondary'] ?? '#B3B3B3');
+        $bg        = (string) ($a['bg_color'] ?? '#F6F7F9');
+        $card      = (string) ($a['card_color'] ?? '#FFFFFF');
+        $text      = (string) ($a['text_primary'] ?? '#141414');
+        $secondary = (string) ($a['text_secondary'] ?? '#5C626A');
         $radius    = (int) ($a['border_radius'] ?? 12);
         $custom    = trim((string) ($a['custom_css'] ?? ''));
 
         $css = sprintf(
-            ".pwp-app {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-radius: %dpx;\n}\n",
+            ".pwp-app, .pwp-drawer, .pwp-sticky {\n  --pwp-primary: %s;\n  --pwp-bg: %s;\n  --pwp-card: %s;\n  --pwp-text: %s;\n  --pwp-text-secondary: %s;\n  --pwp-radius: %dpx;\n}\n",
             $primary,
             $bg,
             $card,

@@ -159,8 +159,8 @@
 
             const styles = getComputedStyle(canvas.closest('.pwp-app') || document.documentElement);
             const activeColor = (styles.getPropertyValue('--pwp-primary') || '#1db954').trim();
-            const isLight = canvas.closest('.pwp-theme-light') !== null;
-            const inactiveColor = isLight ? 'rgba(0, 0, 0, 0.18)' : 'rgba(255, 255, 255, 0.22)';
+            const isDark = canvas.closest('.pwp-theme-dark') !== null;
+            const inactiveColor = isDark ? 'rgba(255, 255, 255, 0.22)' : 'rgba(15, 23, 42, 0.16)';
 
             const count = this.peaks.length;
             const gap = 2;

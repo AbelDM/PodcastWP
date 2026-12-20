@@ -296,6 +296,21 @@ final class SettingsPage
             </div>
 
             <div class="pwp-field">
+                <label for="pwp_grid_columns" class="pwp-label"><?php esc_html_e('Columnas de tarjetas (vista Grid)', 'podcastwp'); ?></label>
+                <select id="pwp_grid_columns" name="pwp_settings[general][grid_columns]" class="pwp-input">
+                    <?php
+                    $cols = (int) ($g['grid_columns'] ?? 3);
+                    for ($c = 1; $c <= 6; $c++) :
+                        ?>
+                        <option value="<?php echo esc_attr((string) $c); ?>" <?php selected($cols, $c); ?>>
+                            <?php echo esc_html(sprintf(_n('%d columna', '%d columnas', $c, 'podcastwp'), $c)); ?>
+                        </option>
+                    <?php endfor; ?>
+                </select>
+                <small class="pwp-hint"><?php esc_html_e('También puedes sobrescribirlo en el shortcode con columnas="4".', 'podcastwp'); ?></small>
+            </div>
+
+            <div class="pwp-field">
                 <label for="pwp_per_page" class="pwp-label"><?php esc_html_e('Audios por página', 'podcastwp'); ?></label>
                 <input
                     type="number"
@@ -394,9 +409,9 @@ final class SettingsPage
             <div class="pwp-field">
                 <label for="pwp_theme_mode" class="pwp-label"><?php esc_html_e('Modo de color', 'podcastwp'); ?></label>
                 <select id="pwp_theme_mode" name="pwp_settings[appearance][theme_mode]" class="pwp-input">
-                    <option value="dark" <?php selected($a['theme_mode'] ?? 'dark', 'dark'); ?>><?php esc_html_e('Oscuro (estilo Spotify)', 'podcastwp'); ?></option>
-                    <option value="light" <?php selected($a['theme_mode'] ?? 'dark', 'light'); ?>><?php esc_html_e('Claro', 'podcastwp'); ?></option>
-                    <option value="auto" <?php selected($a['theme_mode'] ?? 'dark', 'auto'); ?>><?php esc_html_e('Automático (preferencia del sistema)', 'podcastwp'); ?></option>
+                    <option value="light" <?php selected($a['theme_mode'] ?? 'light', 'light'); ?>><?php esc_html_e('Claro (por defecto)', 'podcastwp'); ?></option>
+                    <option value="dark" <?php selected($a['theme_mode'] ?? 'light', 'dark'); ?>><?php esc_html_e('Oscuro (estilo Spotify)', 'podcastwp'); ?></option>
+                    <option value="auto" <?php selected($a['theme_mode'] ?? 'light', 'auto'); ?>><?php esc_html_e('Automático (preferencia del sistema)', 'podcastwp'); ?></option>
                 </select>
             </div>
 
@@ -825,6 +840,7 @@ final class SettingsPage
 
         return [
             'default_view'    => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
+            'grid_columns'    => Validator::intRange($in['grid_columns'] ?? 3, 1, 6, 3),
             'per_page'        => Validator::intRange($in['per_page'] ?? 12, 1, 100, 12),
             'sticky_player'   => Validator::bool($in['sticky_player'] ?? false),
             'text_play'       => Validator::text($in['text_play'] ?? $defaults['text_play'], 60),
@@ -855,12 +871,12 @@ final class SettingsPage
             : '';
 
         return [
-            'theme_mode'     => Validator::inList($in['theme_mode'] ?? 'dark', ['dark', 'light', 'auto'], 'dark'),
+            'theme_mode'     => Validator::inList($in['theme_mode'] ?? 'light', ['light', 'dark', 'auto'], 'light'),
             'primary_color'  => Validator::hexColor($in['primary_color'] ?? $defaults['primary_color'], '#1DB954'),
-            'bg_color'       => Validator::hexColor($in['bg_color'] ?? $defaults['bg_color'], '#121212'),
-            'card_color'     => Validator::hexColor($in['card_color'] ?? $defaults['card_color'], '#181818'),
-            'text_primary'   => Validator::hexColor($in['text_primary'] ?? $defaults['text_primary'], '#FFFFFF'),
-            'text_secondary' => Validator::hexColor($in['text_secondary'] ?? $defaults['text_secondary'], '#B3B3B3'),
+            'bg_color'       => Validator::hexColor($in['bg_color'] ?? $defaults['bg_color'], '#F6F7F9'),
+            'card_color'     => Validator::hexColor($in['card_color'] ?? $defaults['card_color'], '#FFFFFF'),
+            'text_primary'   => Validator::hexColor($in['text_primary'] ?? $defaults['text_primary'], '#141414'),
+            'text_secondary' => Validator::hexColor($in['text_secondary'] ?? $defaults['text_secondary'], '#5C626A'),
             'border_radius'  => Validator::intRange($in['border_radius'] ?? 12, 0, 32, 12),
             'custom_css'     => mb_substr($css, 0, 20000, 'UTF-8'),
         ];

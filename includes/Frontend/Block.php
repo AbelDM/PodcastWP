@@ -54,12 +54,13 @@ final class Block
                 'attributes'      => [
                     'tipo'    => ['type' => 'string', 'default' => ''],
                     'campana' => ['type' => 'string', 'default' => ''],
-                    'vista'   => ['type' => 'string', 'default' => 'grid'],
-                    'limite'  => ['type' => 'number', 'default' => 12],
-                    'orden'   => ['type' => 'string', 'default' => 'date_desc'],
+                    'vista'    => ['type' => 'string', 'default' => 'grid'],
+                    'columnas' => ['type' => 'number', 'default' => 3],
+                    'limite'   => ['type' => 'number', 'default' => 12],
+                    'orden'    => ['type' => 'string', 'default' => 'date_desc'],
                     'id'       => ['type' => 'number', 'default' => 0],
                     'playlist' => ['type' => 'number', 'default' => 0],
-                    'tema'     => ['type' => 'string', 'default' => 'dark'],
+                    'tema'     => ['type' => 'string', 'default' => 'light'],
                 ],
             ]
         );

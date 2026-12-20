@@ -20,8 +20,9 @@ defined('ABSPATH') || exit;
 $general      = $settings['general'];
 $is_single    = (int) ($args['id'] ?? 0) > 0;
 $is_playlist  = is_array($playlist ?? null) && !empty($playlist['id']);
-$theme_class  = 'pwp-theme-' . sanitize_html_class((string) ($args['tema'] ?? 'dark'));
+$theme_class  = 'pwp-theme-' . sanitize_html_class((string) ($args['tema'] ?? 'light'));
 $view_class   = 'pwp-view-' . sanitize_html_class((string) ($args['vista'] ?? 'grid'));
+$grid_cols    = max(1, min(6, (int) ($args['columnas'] ?? 3)));
 $tracks       = $data['tracks'] ?? [];
 $max_pages    = (int) ($data['max_pages'] ?? 1);
 $sticky_on    = !empty($general['sticky_player']);
@@ -137,7 +138,12 @@ $sticky_on    = !empty($general['sticky_player']);
         </header>
     <?php endif; ?>
 
-    <div class="pwp-tracks <?php echo esc_attr($view_class); ?>" data-pwp-list aria-live="polite">
+    <div
+        class="pwp-tracks <?php echo esc_attr($view_class); ?>"
+        style="--pwp-cols: <?php echo esc_attr((string) $grid_cols); ?>;"
+        data-pwp-list
+        aria-live="polite"
+    >
         <?php echo \PodcastWP\Frontend\PlayerRenderer::renderCardsHtml($tracks, $settings); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
     </div>
 
@@ -151,7 +157,7 @@ $sticky_on    = !empty($general['sticky_player']);
 
     <!-- Panel deslizable de Detalles y Letra / Transcripción -->
     <div class="pwp-drawer-backdrop" data-pwp-drawer-backdrop hidden></div>
-    <aside class="pwp-drawer" data-pwp-drawer aria-hidden="true" aria-label="<?php esc_attr_e('Detalles y letra del audio', 'podcastwp'); ?>">
+    <aside class="pwp-drawer <?php echo esc_attr($theme_class); ?>" data-pwp-drawer aria-hidden="true" aria-label="<?php esc_attr_e('Detalles y letra del audio', 'podcastwp'); ?>">
         <div class="pwp-drawer__header">
             <div class="pwp-drawer__title-group">
                 <h3 class="pwp-drawer__title" data-pwp-drawer-title></h3>
@@ -184,7 +190,7 @@ $sticky_on    = !empty($general['sticky_player']);
 
     <?php if ($sticky_on) : ?>
         <!-- Mini-reproductor flotante inferior (Sticky Player) -->
-        <div class="pwp-sticky" data-pwp-sticky hidden role="region" aria-label="<?php esc_attr_e('Reproductor flotante', 'podcastwp'); ?>">
+        <div class="pwp-sticky <?php echo esc_attr($theme_class); ?>" data-pwp-sticky hidden role="region" aria-label="<?php esc_attr_e('Reproductor flotante', 'podcastwp'); ?>">
             <div class="pwp-sticky__inner">
                 <div class="pwp-sticky__track">
                     <img class="pwp-sticky__cover" data-pwp-sticky-cover src="" alt="" hidden />

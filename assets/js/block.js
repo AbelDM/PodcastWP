@@ -47,12 +47,19 @@
                             ],
                             onChange: (vista) => setAttributes({ vista }),
                         }),
+                        el(RangeControl, {
+                            label: 'Columnas de tarjetas (Grid)',
+                            value: attributes.columnas || 3,
+                            min: 1,
+                            max: 6,
+                            onChange: (columnas) => setAttributes({ columnas }),
+                        }),
                         el(SelectControl, {
                             label: 'Tema visual',
-                            value: attributes.tema,
+                            value: attributes.tema || 'light',
                             options: [
+                                { label: 'Claro (por defecto)', value: 'light' },
                                 { label: 'Oscuro (Spotify)', value: 'dark' },
-                                { label: 'Claro', value: 'light' },
                                 { label: 'Automático', value: 'auto' },
                             ],
                             onChange: (tema) => setAttributes({ tema }),

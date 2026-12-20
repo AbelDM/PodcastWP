@@ -449,16 +449,17 @@ final class PlayerRenderer
     public static function normalizeAttributes(array $atts, array $general, array $appear): array
     {
         return [
-            'tipo'    => Validator::text($atts['tipo'] ?? '', 120),
-            'campana' => Validator::text($atts['campana'] ?? '', 120),
-            'vista'   => Validator::inList($atts['vista'] ?? ($general['default_view'] ?? 'grid'), ['grid', 'list', 'compact'], 'grid'),
-            'limite'  => Validator::intRange($atts['limite'] ?? ($general['per_page'] ?? 12), 1, 100, 12),
-            'orden'   => Validator::inList($atts['orden'] ?? 'date_desc', ['date_desc', 'date_asc', 'title_asc', 'title_desc'], 'date_desc'),
+            'tipo'     => Validator::text($atts['tipo'] ?? '', 120),
+            'campana'  => Validator::text($atts['campana'] ?? '', 120),
+            'vista'    => Validator::inList($atts['vista'] ?? ($general['default_view'] ?? 'grid'), ['grid', 'list', 'compact'], 'grid'),
+            'columnas' => Validator::intRange($atts['columnas'] ?? ($general['grid_columns'] ?? 3), 1, 6, 3),
+            'limite'   => Validator::intRange($atts['limite'] ?? ($general['per_page'] ?? 12), 1, 100, 12),
+            'orden'    => Validator::inList($atts['orden'] ?? 'date_desc', ['date_desc', 'date_asc', 'title_asc', 'title_desc'], 'date_desc'),
             'id'       => isset($atts['id']) ? absint($atts['id']) : 0,
             'playlist' => isset($atts['playlist']) ? absint($atts['playlist']) : 0,
-            'tema'     => Validator::inList($atts['tema'] ?? ($appear['theme_mode'] ?? 'dark'), ['dark', 'light', 'auto'], 'dark'),
-            'search'  => Validator::text($atts['search'] ?? '', 120),
-            'paged'   => Validator::intRange($atts['paged'] ?? 1, 1, 999, 1),
+            'tema'     => Validator::inList($atts['tema'] ?? ($appear['theme_mode'] ?? 'light'), ['light', 'dark', 'auto'], 'light'),
+            'search'   => Validator::text($atts['search'] ?? '', 120),
+            'paged'    => Validator::intRange($atts['paged'] ?? 1, 1, 999, 1),
         ];
     }
 

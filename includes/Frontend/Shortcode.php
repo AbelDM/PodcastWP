@@ -53,6 +53,7 @@ final class Shortcode
                 'tipo'     => '',
                 'campana'  => '',
                 'vista'    => '',
+                'columnas' => '',
                 'limite'   => '',
                 'orden'    => 'date_desc',
                 'id'       => 0,

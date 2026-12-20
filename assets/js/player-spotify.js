@@ -82,20 +82,34 @@
                 maxPages: Number(root.dataset.maxPages || 1),
             };
 
-            // Drawer elements
+            // Drawer elements (portal a document.body para quedar siempre por encima del menú del tema)
             this.drawer = root.querySelector('[data-pwp-drawer]');
             this.drawerBackdrop = root.querySelector('[data-pwp-drawer-backdrop]');
 
-            // Sticky player elements
+            // Sticky player elements (portal a document.body)
             this.sticky = root.querySelector('[data-pwp-sticky]');
 
+            this.mountOverlaysToBody();
             this.loadInitialTracks();
             this.initWaveforms();
             this.initViewObserver();
             this.bindAudioEvents();
             this.bindUiEvents();
+            this.bindOverlayEvents();
             this.bindKeyboardShortcuts();
             this.handleDeepLinkHash();
+        }
+
+        mountOverlaysToBody() {
+            if (this.drawerBackdrop && this.drawerBackdrop.parentElement !== document.body) {
+                document.body.appendChild(this.drawerBackdrop);
+            }
+            if (this.drawer && this.drawer.parentElement !== document.body) {
+                document.body.appendChild(this.drawer);
+            }
+            if (this.sticky && this.sticky.parentElement !== document.body) {
+                document.body.appendChild(this.sticky);
+            }
         }
 
         loadInitialTracks() {
@@ -463,6 +477,7 @@
             this.drawer.classList.add('is-open');
             this.drawer.setAttribute('aria-hidden', 'false');
             if (this.drawerBackdrop) this.drawerBackdrop.hidden = false;
+            document.documentElement.classList.add('pwp-drawer-open');
         }
 
         switchDrawerTab(mode) {
@@ -480,6 +495,7 @@
             this.drawer.classList.remove('is-open');
             this.drawer.setAttribute('aria-hidden', 'true');
             if (this.drawerBackdrop) this.drawerBackdrop.hidden = true;
+            document.documentElement.classList.remove('pwp-drawer-open');
         }
 
         async fetchFiltered(append = false) {
@@ -742,6 +758,81 @@
                     }, 300);
                 }
             });
+        }
+
+        bindOverlayEvents() {
+            if (this.drawerBackdrop) {
+                this.drawerBackdrop.addEventListener('click', () => this.closeDrawer());
+            }
+
+            if (this.drawer) {
+                this.drawer.addEventListener('click', (event) => {
+                    const target = event.target;
+                    if (!(target instanceof Element)) return;
+
+                    if (target.closest('[data-pwp-drawer-close]')) {
+                        this.closeDrawer();
+                        return;
+                    }
+
+                    const drawerTab = target.closest('[data-pwp-drawer-tab]');
+                    if (drawerTab) {
+                        this.switchDrawerTab(drawerTab.getAttribute('data-pwp-drawer-tab') || 'details');
+                        return;
+                    }
+
+                    const tsBtn = target.closest('[data-pwp-seek]');
+                    if (tsBtn) {
+                        const seconds = Number(tsBtn.getAttribute('data-pwp-seek') || 0);
+                        const trackId = Number(tsBtn.getAttribute('data-pwp-track-id') || this.activeTrackId);
+                        if (trackId) {
+                            if (this.activeTrackId === trackId) {
+                                this.audio.currentTime = seconds;
+                                this.audio.play().catch(() => {});
+                            } else {
+                                this.playTrack(trackId, seconds);
+                            }
+                        }
+                    }
+                });
+            }
+
+            if (this.sticky) {
+                this.sticky.addEventListener('click', (event) => {
+                    const target = event.target;
+                    if (!(target instanceof Element)) return;
+
+                    if (target.closest('[data-pwp-sticky-play]') && this.activeTrackId) {
+                        this.playTrack(this.activeTrackId);
+                    } else if (target.closest('[data-pwp-sticky-prev]')) {
+                        this.playAdjacent(-1);
+                    } else if (target.closest('[data-pwp-sticky-next]')) {
+                        this.playAdjacent(1);
+                    } else if (target.closest('[data-pwp-sticky-lyrics]') && this.activeTrackId) {
+                        this.openDrawer(this.activeTrackId, 'lyrics');
+                    } else if (target.closest('[data-pwp-sticky-share]') && this.activeTrackId && window.PodcastWPShare) {
+                        const btn = target.closest('[data-pwp-sticky-share]');
+                        const track = this.tracks.get(this.activeTrackId);
+                        if (btn instanceof HTMLElement && track) {
+                            window.PodcastWPShare.open(btn, track, config, (id) => {
+                                trackAnalytics(id, 'share', () => this.incrementCardCounter(id, 'share'));
+                            });
+                        }
+                    } else if (target.closest('[data-pwp-sticky-close]')) {
+                        this.audio.pause();
+                        this.sticky.hidden = true;
+                    }
+                });
+
+                this.sticky.addEventListener('input', (event) => {
+                    const target = event.target;
+                    if (target instanceof HTMLInputElement && target.matches('[data-pwp-sticky-range]')) {
+                        if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+                            this.audio.currentTime = (Number(target.value) / 100) * this.audio.duration;
+                        }
+                    }
+                });
+            }
         }
 
         bindKeyboardShortcuts() {
