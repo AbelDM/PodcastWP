@@ -192,6 +192,7 @@ final class GitHubUpdater
 
         if (($options['action'] ?? '') === 'update' && ($options['type'] ?? '') === 'plugin') {
             delete_transient(self::TRANSIENT_KEY);
+            update_option('pwp_flush_rewrites_needed', '1', false);
         }
     }
 

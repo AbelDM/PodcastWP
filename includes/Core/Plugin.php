@@ -73,7 +73,7 @@ final class Plugin
         $this->booted = true;
 
         $this->loader->addAction('init', $this, 'loadTextDomain', 1);
-        $this->loader->addAction('plugins_loaded', $this, 'maybeUpgradeDatabase', 20);
+        $this->loader->addAction('init', $this, 'maybeUpgradePlugin', 99);
         $this->loader->addAction('wp_initialize_site', $this, 'onNewMultisiteBlog', 10, 1);
 
         $this->registerCoreModules();
@@ -103,14 +103,29 @@ final class Plugin
     }
 
     /**
-     * Verifica si la versión de base de datos cambió y actualiza la tabla si es necesario.
+     * Ejecuta actualizaciones de esquema DB y limpia reglas de enlaces permanentes (rewrite_rules)
+     * cuando el plugin se actualiza de versión, eliminando cualquier ruta residual como /audios/.
      */
-    public function maybeUpgradeDatabase(): void
+    public function maybeUpgradePlugin(): void
     {
-        $installed_db = (string) get_option('pwp_db_version', '');
+        $installed_db      = (string) get_option('pwp_db_version', '');
+        $installed_version = (string) get_option('pwp_version', '');
+        $needs_flush       = get_option('pwp_flush_rewrites_needed', '') === '1';
+
         if ($installed_db !== PWP_DB_VERSION) {
             Activator::createAnalyticsTable();
             update_option('pwp_db_version', PWP_DB_VERSION, false);
+            $needs_flush = true;
+        }
+
+        if ($installed_version !== PWP_VERSION) {
+            update_option('pwp_version', PWP_VERSION, false);
+            $needs_flush = true;
+        }
+
+        if ($needs_flush) {
+            delete_option('pwp_flush_rewrites_needed');
+            flush_rewrite_rules(false);
         }
     }
 
