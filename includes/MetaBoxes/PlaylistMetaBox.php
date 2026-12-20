@@ -25,7 +25,46 @@ defined('ABSPATH') || exit;
  */
 final class PlaylistMetaBox
 {
-    public const META_TRACKS = '_pwp_playlist_tracks';
+    public const META_TRACKS   = '_pwp_playlist_tracks';
+    public const META_SETTINGS = '_pwp_playlist_settings';
+
+    /**
+     * Valores por defecto de diseño, filtros y orden para cada Playlist.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getDefaultPlaylistSettings(): array
+    {
+        return [
+            'show_cover'         => true,
+            'show_filters'       => true,
+            'show_sort'          => true,
+            'show_view_switcher' => true,
+            'default_view'       => 'grid',
+            'order_mode'         => 'manual', // manual | title_asc | title_desc | year_desc | year_asc
+            'hero_bg'            => '#FFFFFF',
+            'hero_accent'        => '#1DB954',
+            'title_size'         => 24,
+            'title_weight'       => '800',
+            'title_color'        => '#141414',
+            'desc_size'          => 14,
+            'desc_weight'        => '400',
+            'desc_color'         => '#5C626A',
+        ];
+    }
+
+    /**
+     * Devuelve los ajustes normalizados de una Playlist.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getPlaylistSettings(int $playlist_id): array
+    {
+        $defaults = self::getDefaultPlaylistSettings();
+        $saved    = get_post_meta($playlist_id, self::META_SETTINGS, true);
+
+        return is_array($saved) ? array_merge($defaults, $saved) : $defaults;
+    }
 
     /**
      * Registra metabox, guardado, assets y endpoints AJAX de carga en lote.
@@ -108,6 +147,7 @@ final class PlaylistMetaBox
         NonceGuard::field(NonceGuard::ACTION_METABOX, '_pwp_playlist_nonce');
 
         $track_ids = self::getPlaylistTrackIds($post->ID);
+        $pl_set    = self::getPlaylistSettings($post->ID);
         $existing  = get_posts([
             'post_type'      => AudioPostType::POST_TYPE,
             'post_status'    => ['publish', 'draft'],
@@ -227,6 +267,109 @@ final class PlaylistMetaBox
                     <?php endforeach; ?>
                 <?php endif; ?>
             </div>
+
+            <!-- Configuración visual, filtros, portada y orden de la Playlist -->
+            <div class="pwp-divider"></div>
+            <h4 class="pwp-section-title"><?php esc_html_e('Diseño, Filtros, Vista y Orden de esta Playlist', 'podcastwp'); ?></h4>
+
+            <div class="pwp-checkbox-grid" style="margin-bottom:16px;">
+                <label class="pwp-checkbox-card">
+                    <input type="checkbox" name="pwp_pl_settings[show_cover]" value="1" <?php checked(!empty($pl_set['show_cover']), true); ?> />
+                    <span><?php esc_html_e('Mostrar portada de la playlist', 'podcastwp'); ?></span>
+                </label>
+                <label class="pwp-checkbox-card">
+                    <input type="checkbox" name="pwp_pl_settings[show_filters]" value="1" <?php checked(!empty($pl_set['show_filters']), true); ?> />
+                    <span><?php esc_html_e('Mostrar filtros y buscador', 'podcastwp'); ?></span>
+                </label>
+                <label class="pwp-checkbox-card">
+                    <input type="checkbox" name="pwp_pl_settings[show_sort]" value="1" <?php checked(!empty($pl_set['show_sort']), true); ?> />
+                    <span><?php esc_html_e('Permitir ordenar lista al visitante', 'podcastwp'); ?></span>
+                </label>
+                <label class="pwp-checkbox-card">
+                    <input type="checkbox" name="pwp_pl_settings[show_view_switcher]" value="1" <?php checked(!empty($pl_set['show_view_switcher']), true); ?> />
+                    <span><?php esc_html_e('Mostrar selector de vista (Grid / Lista / Compacto)', 'podcastwp'); ?></span>
+                </label>
+            </div>
+
+            <div class="pwp-grid-fields" style="margin-bottom:16px;">
+                <div class="pwp-field">
+                    <label for="pwp_pl_default_view" class="pwp-label"><?php esc_html_e('Vista por defecto de la Playlist', 'podcastwp'); ?></label>
+                    <select id="pwp_pl_default_view" name="pwp_pl_settings[default_view]" class="pwp-input">
+                        <option value="grid" <?php selected($pl_set['default_view'], 'grid'); ?>><?php esc_html_e('Grid (Tarjetas)', 'podcastwp'); ?></option>
+                        <option value="list" <?php selected($pl_set['default_view'], 'list'); ?>><?php esc_html_e('Lista detallada', 'podcastwp'); ?></option>
+                        <option value="compact" <?php selected($pl_set['default_view'], 'compact'); ?>><?php esc_html_e('Compacto Spotify', 'podcastwp'); ?></option>
+                    </select>
+                </div>
+
+                <div class="pwp-field">
+                    <label for="pwp_pl_order_mode" class="pwp-label"><?php esc_html_e('Orden inicial de las pistas', 'podcastwp'); ?></label>
+                    <select id="pwp_pl_order_mode" name="pwp_pl_settings[order_mode]" class="pwp-input">
+                        <option value="manual" <?php selected($pl_set['order_mode'], 'manual'); ?>><?php esc_html_e('Orden manual de la playlist', 'podcastwp'); ?></option>
+                        <option value="title_asc" <?php selected($pl_set['order_mode'], 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
+                        <option value="title_desc" <?php selected($pl_set['order_mode'], 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
+                        <option value="year_desc" <?php selected($pl_set['order_mode'], 'year_desc'); ?>><?php esc_html_e('Fecha de lanzamiento (más reciente)', 'podcastwp'); ?></option>
+                        <option value="year_asc" <?php selected($pl_set['order_mode'], 'year_asc'); ?>><?php esc_html_e('Fecha de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pwp-grid-fields pwp-grid-fields--4" style="margin-bottom:16px;">
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color fondo cabecera', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[hero_bg]" value="<?php echo esc_attr((string) $pl_set['hero_bg']); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) $pl_set['hero_bg']); ?></code>
+                    </div>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color acento cabecera', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[hero_accent]" value="<?php echo esc_attr((string) $pl_set['hero_accent']); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) $pl_set['hero_accent']); ?></code>
+                    </div>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color título', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[title_color]" value="<?php echo esc_attr((string) $pl_set['title_color']); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) $pl_set['title_color']); ?></code>
+                    </div>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color descripción', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[desc_color]" value="<?php echo esc_attr((string) $pl_set['desc_color']); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) $pl_set['desc_color']); ?></code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pwp-grid-fields pwp-grid-fields--4">
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Tamaño título (px)', 'podcastwp'); ?></label>
+                    <input type="number" name="pwp_pl_settings[title_size]" min="14" max="48" value="<?php echo esc_attr((string) $pl_set['title_size']); ?>" class="pwp-input" />
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Grosor título', 'podcastwp'); ?></label>
+                    <select name="pwp_pl_settings[title_weight]" class="pwp-input">
+                        <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)', '800' => 'Extra-negrita (800)'] as $w => $wl) : ?>
+                            <option value="<?php echo esc_attr($w); ?>" <?php selected((string) $pl_set['title_weight'], $w); ?>><?php echo esc_html($wl); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Tamaño descripción (px)', 'podcastwp'); ?></label>
+                    <input type="number" name="pwp_pl_settings[desc_size]" min="11" max="24" value="<?php echo esc_attr((string) $pl_set['desc_size']); ?>" class="pwp-input" />
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Grosor descripción', 'podcastwp'); ?></label>
+                    <select name="pwp_pl_settings[desc_weight]" class="pwp-input">
+                        <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)'] as $w => $wl) : ?>
+                            <option value="<?php echo esc_attr($w); ?>" <?php selected((string) $pl_set['desc_weight'], $w); ?>><?php echo esc_html($wl); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
         </div>
         <?php
     }
@@ -265,6 +408,30 @@ final class PlaylistMetaBox
         }
 
         update_post_meta($post_id, self::META_TRACKS, $clean_ids);
+
+        // Guardar configuración visual, filtros y orden de la playlist.
+        $raw_set = isset($_POST['pwp_pl_settings']) && is_array($_POST['pwp_pl_settings'])
+            ? wp_unslash($_POST['pwp_pl_settings'])
+            : [];
+
+        $clean_set = [
+            'show_cover'         => Validator::bool($raw_set['show_cover'] ?? false),
+            'show_filters'       => Validator::bool($raw_set['show_filters'] ?? false),
+            'show_sort'          => Validator::bool($raw_set['show_sort'] ?? false),
+            'show_view_switcher' => Validator::bool($raw_set['show_view_switcher'] ?? false),
+            'default_view'       => Validator::inList($raw_set['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
+            'order_mode'         => Validator::inList($raw_set['order_mode'] ?? 'manual', ['manual', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
+            'hero_bg'            => Validator::hexColor($raw_set['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),
+            'hero_accent'        => Validator::hexColor($raw_set['hero_accent'] ?? '#1DB954', '#1DB954'),
+            'title_size'         => Validator::intRange($raw_set['title_size'] ?? 24, 14, 48, 24),
+            'title_weight'       => Validator::inList($raw_set['title_weight'] ?? '800', ['400', '500', '600', '700', '800'], '800'),
+            'title_color'        => Validator::hexColor($raw_set['title_color'] ?? '#141414', '#141414'),
+            'desc_size'          => Validator::intRange($raw_set['desc_size'] ?? 14, 11, 24, 14),
+            'desc_weight'        => Validator::inList($raw_set['desc_weight'] ?? '400', ['400', '500', '600', '700'], '400'),
+            'desc_color'         => Validator::hexColor($raw_set['desc_color'] ?? '#5C626A', '#5C626A'),
+        ];
+
+        update_post_meta($post_id, self::META_SETTINGS, $clean_set);
     }
 
     /**

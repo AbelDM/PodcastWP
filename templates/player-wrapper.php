@@ -40,13 +40,49 @@ $sticky_on    = !empty($general['sticky_player']);
     data-max-pages="<?php echo esc_attr((string) $max_pages); ?>"
 >
     <?php if ($is_playlist) : ?>
-        <header id="pwp-playlist-<?php echo esc_attr((string) $playlist['id']); ?>" class="pwp-playlist-hero" data-pwp-playlist-id="<?php echo esc_attr((string) $playlist['id']); ?>">
-            <?php if (!empty($playlist['cover'])) : ?>
-                <img src="<?php echo esc_url((string) $playlist['cover']); ?>" alt="<?php echo esc_attr((string) $playlist['title']); ?>" class="pwp-playlist-hero__cover" />
-            <?php else : ?>
-                <div class="pwp-playlist-hero__cover pwp-card__cover--placeholder" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
-                </div>
+        <?php
+        $pl_set      = is_array($playlist['settings'] ?? null) ? $playlist['settings'] : [];
+        $pl_cover_on = !array_key_exists('show_cover', $pl_set) || !empty($pl_set['show_cover']);
+        $pl_filters  = !empty($pl_set['show_filters']);
+        $pl_sort     = !empty($pl_set['show_sort']);
+        $pl_views    = !empty($pl_set['show_view_switcher']);
+        $pl_order    = (string) ($pl_set['order_mode'] ?? 'manual');
+        $pl_style    = sprintf(
+            '--pwp-pl-bg:%s;--pwp-pl-accent:%s;--pwp-pl-title-size:%dpx;--pwp-pl-title-weight:%s;--pwp-pl-title-color:%s;--pwp-pl-desc-size:%dpx;--pwp-pl-desc-weight:%s;--pwp-pl-desc-color:%s;',
+            esc_attr((string) ($pl_set['hero_bg'] ?? '#FFFFFF')),
+            esc_attr((string) ($pl_set['hero_accent'] ?? '#1DB954')),
+            (int) ($pl_set['title_size'] ?? 24),
+            esc_attr((string) ($pl_set['title_weight'] ?? '800')),
+            esc_attr((string) ($pl_set['title_color'] ?? '#141414')),
+            (int) ($pl_set['desc_size'] ?? 14),
+            esc_attr((string) ($pl_set['desc_weight'] ?? '400')),
+            esc_attr((string) ($pl_set['desc_color'] ?? '#5C626A'))
+        );
+
+        // Recolectar tipos presentes en esta playlist para filtros rápidos.
+        $pl_types = [];
+        foreach ($tracks as $t) {
+            foreach ((array) ($t['types'] ?? []) as $tt) {
+                if (!empty($tt['slug']) && !empty($tt['name'])) {
+                    $pl_types[(string) $tt['slug']] = (string) $tt['name'];
+                }
+            }
+        }
+        ?>
+        <header
+            id="pwp-playlist-<?php echo esc_attr((string) $playlist['id']); ?>"
+            class="pwp-playlist-hero"
+            style="<?php echo esc_attr($pl_style); ?>"
+            data-pwp-playlist-id="<?php echo esc_attr((string) $playlist['id']); ?>"
+        >
+            <?php if ($pl_cover_on) : ?>
+                <?php if (!empty($playlist['cover'])) : ?>
+                    <img src="<?php echo esc_url((string) $playlist['cover']); ?>" alt="<?php echo esc_attr((string) $playlist['title']); ?>" class="pwp-playlist-hero__cover" />
+                <?php else : ?>
+                    <div class="pwp-playlist-hero__cover pwp-card__cover--placeholder" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="48" height="48" fill="currentColor"><path d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
 
             <div class="pwp-playlist-hero__body">
@@ -80,6 +116,61 @@ $sticky_on    = !empty($general['sticky_player']);
                 </div>
             </div>
         </header>
+
+        <?php if ($pl_filters || $pl_sort || $pl_views) : ?>
+            <div class="pwp-toolbar pwp-toolbar--playlist">
+                <?php if ($pl_filters && count($pl_types) > 1) : ?>
+                    <div class="pwp-filters" role="group" aria-label="<?php esc_attr_e('Filtrar pistas de la playlist', 'podcastwp'); ?>">
+                        <button type="button" class="pwp-pill is-active" data-pwp-pl-filter-type="">
+                            <?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?>
+                        </button>
+                        <?php foreach ($pl_types as $slug => $name) : ?>
+                            <button type="button" class="pwp-pill" data-pwp-pl-filter-type="<?php echo esc_attr($slug); ?>">
+                                <?php echo esc_html($name); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <div class="pwp-toolbar__controls">
+                    <?php if ($pl_filters) : ?>
+                        <div class="pwp-search-wrap">
+                            <input
+                                type="search"
+                                class="pwp-search-input"
+                                data-pwp-pl-search
+                                placeholder="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar en esta playlist...')); ?>"
+                                aria-label="<?php esc_attr_e('Buscar en la playlist', 'podcastwp'); ?>"
+                            />
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if ($pl_sort) : ?>
+                        <select class="pwp-select" data-pwp-pl-sort aria-label="<?php esc_attr_e('Ordenar pistas', 'podcastwp'); ?>">
+                            <option value="manual" <?php selected($pl_order, 'manual'); ?>><?php esc_html_e('Orden original', 'podcastwp'); ?></option>
+                            <option value="title_asc" <?php selected($pl_order, 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
+                            <option value="title_desc" <?php selected($pl_order, 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
+                            <option value="year_desc" <?php selected($pl_order, 'year_desc'); ?>><?php esc_html_e('Año (más reciente)', 'podcastwp'); ?></option>
+                            <option value="year_asc" <?php selected($pl_order, 'year_asc'); ?>><?php esc_html_e('Año (más antiguo)', 'podcastwp'); ?></option>
+                        </select>
+                    <?php endif; ?>
+
+                    <?php if ($pl_views) : ?>
+                        <div class="pwp-view-switcher" role="group" aria-label="<?php esc_attr_e('Cambiar vista', 'podcastwp'); ?>">
+                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'grid' ? ' is-active' : ''; ?>" data-pwp-set-view="grid" title="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+                            </button>
+                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'list' ? ' is-active' : ''; ?>" data-pwp-set-view="list" title="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+                            </button>
+                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'compact' ? ' is-active' : ''; ?>" data-pwp-set-view="compact" title="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>">
+                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h18v2H3V9zm0 4h18v2H3v-2zm0 4h18v2H3v-2z"/></svg>
+                            </button>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
     <?php elseif (!$is_single) : ?>
         <?php
         $show_types    = !empty($general['show_filter_types']) && $types !== [];

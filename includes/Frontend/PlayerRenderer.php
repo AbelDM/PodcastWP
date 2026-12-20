@@ -59,6 +59,9 @@ final class PlayerRenderer
 
         if ((int) $args['playlist'] > 0) {
             $playlist = self::buildPlaylistData((int) $args['playlist']);
+            if ($playlist !== null && empty($atts['vista']) && !empty($playlist['settings']['default_view'])) {
+                $args['vista'] = (string) $playlist['settings']['default_view'];
+            }
         }
 
         $data = self::queryTracks($args);
@@ -191,11 +194,20 @@ final class PlayerRenderer
             $post_ids    = array_map(static fn (\WP_Post $p): int => $p->ID, array_filter($query->posts, static fn ($p): bool => $p instanceof \WP_Post));
             $batch_stats = self::getBatchStats($post_ids);
 
-            foreach ($query->posts as $post) {
+            foreach ($query->posts as $idx => $post) {
                 if ($post instanceof \WP_Post) {
-                    $tracks[] = self::buildTrackData($post, $batch_stats[$post->ID] ?? null);
+                    $track                = self::buildTrackData($post, $batch_stats[$post->ID] ?? null);
+                    $track['manualIndex'] = (int) $idx;
+                    $tracks[]             = $track;
                 }
             }
+        }
+
+        // Aplicar orden inicial configurado en la Playlist (manual, A-Z, Z-A, año reciente/antiguo).
+        if ((int) $args['playlist'] > 0 && count($tracks) > 1) {
+            $pl_settings = PlaylistMetaBox::getPlaylistSettings((int) $args['playlist']);
+            $order_mode  = (string) ($pl_settings['order_mode'] ?? 'manual');
+            $tracks      = self::sortTracksArray($tracks, $order_mode);
         }
 
         return [
@@ -231,7 +243,37 @@ final class PlayerRenderer
             'trackCount'  => count($track_ids),
             'shareUrl'    => rtrim($current, '#') . '#pwp-playlist-' . $playlist_id,
             'stats'       => $stats_map[$playlist_id] ?? ['view' => 0, 'play' => 0, 'download' => 0, 'share' => 0],
+            'settings'    => PlaylistMetaBox::getPlaylistSettings($playlist_id),
         ];
+    }
+
+    /**
+     * Ordena un listado de pistas normalizadas según el modo elegido en la Playlist.
+     *
+     * @param array<int, array<string, mixed>> $tracks Lista de pistas.
+     * @param string                           $mode   Modo de ordenamiento.
+     * @return array<int, array<string, mixed>>
+     */
+    private static function sortTracksArray(array $tracks, string $mode): array
+    {
+        if ($mode === 'manual') {
+            return $tracks;
+        }
+
+        usort(
+            $tracks,
+            static function (array $a, array $b) use ($mode): int {
+                return match ($mode) {
+                    'title_asc'  => strcasecmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? '')),
+                    'title_desc' => strcasecmp((string) ($b['title'] ?? ''), (string) ($a['title'] ?? '')),
+                    'year_desc'  => ((int) ($b['year'] ?? 0)) <=> ((int) ($a['year'] ?? 0)),
+                    'year_asc'   => ((int) ($a['year'] ?? 9999)) <=> ((int) ($b['year'] ?? 9999)),
+                    default      => ((int) ($a['manualIndex'] ?? 0)) <=> ((int) ($b['manualIndex'] ?? 0)),
+                };
+            }
+        );
+
+        return array_values($tracks);
     }
 
     /**
