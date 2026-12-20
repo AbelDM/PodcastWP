@@ -43,9 +43,11 @@ $sticky_on    = !empty($general['sticky_player']);
         <?php
         $pl_set      = is_array($playlist['settings'] ?? null) ? $playlist['settings'] : [];
         $pl_cover_on = !array_key_exists('show_cover', $pl_set) || !empty($pl_set['show_cover']);
+        $pl_badge_on = !empty($pl_set['show_badge']);
         $pl_filters  = !empty($pl_set['show_filters']);
         $pl_sort     = !empty($pl_set['show_sort']);
         $pl_views    = !empty($pl_set['show_view_switcher']);
+        $pl_pos      = (string) ($pl_set['toolbar_position'] ?? 'hero');
         $pl_order    = (string) ($pl_set['order_mode'] ?? 'manual');
         $pl_style    = sprintf(
             '--pwp-pl-bg:%s;--pwp-pl-accent:%s;--pwp-pl-title-size:%dpx;--pwp-pl-title-weight:%s;--pwp-pl-title-color:%s;--pwp-pl-desc-size:%dpx;--pwp-pl-desc-weight:%s;--pwp-pl-desc-color:%s;',
@@ -68,6 +70,60 @@ $sticky_on    = !empty($general['sticky_player']);
                 }
             }
         }
+
+        // Construir barra horizontal de controles de la playlist (en una sola línea).
+        ob_start();
+        if ($pl_filters || $pl_sort || $pl_views) :
+            ?>
+            <div class="pwp-pl-inline-bar">
+                <?php if ($pl_filters && count($pl_types) > 1) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-select aria-label="<?php esc_attr_e('Filtrar por tipo', 'podcastwp'); ?>">
+                        <option value=""><?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?></option>
+                        <?php foreach ($pl_types as $slug => $name) : ?>
+                            <option value="<?php echo esc_attr($slug); ?>"><?php echo esc_html($name); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+
+                <?php if ($pl_filters) : ?>
+                    <div class="pwp-search-wrap pwp-pl-search-wrap">
+                        <input
+                            type="search"
+                            class="pwp-search-input"
+                            data-pwp-pl-search
+                            placeholder="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar...')); ?>"
+                            aria-label="<?php esc_attr_e('Buscar en la playlist', 'podcastwp'); ?>"
+                        />
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($pl_sort) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-sort aria-label="<?php esc_attr_e('Ordenar pistas', 'podcastwp'); ?>">
+                        <option value="manual" <?php selected($pl_order, 'manual'); ?>><?php esc_html_e('Orden original', 'podcastwp'); ?></option>
+                        <option value="title_asc" <?php selected($pl_order, 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
+                        <option value="title_desc" <?php selected($pl_order, 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
+                        <option value="year_desc" <?php selected($pl_order, 'year_desc'); ?>><?php esc_html_e('Año (reciente)', 'podcastwp'); ?></option>
+                        <option value="year_asc" <?php selected($pl_order, 'year_asc'); ?>><?php esc_html_e('Año (antiguo)', 'podcastwp'); ?></option>
+                    </select>
+                <?php endif; ?>
+
+                <?php if ($pl_views) : ?>
+                    <div class="pwp-view-switcher" role="group" aria-label="<?php esc_attr_e('Cambiar vista', 'podcastwp'); ?>">
+                        <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'grid' ? ' is-active' : ''; ?>" data-pwp-set-view="grid" title="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+                        </button>
+                        <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'list' ? ' is-active' : ''; ?>" data-pwp-set-view="list" title="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
+                        </button>
+                        <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'compact' ? ' is-active' : ''; ?>" data-pwp-set-view="compact" title="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h18v2H3V9zm0 4h18v2H3v-2zm0 4h18v2H3v-2z"/></svg>
+                        </button>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <?php
+        endif;
+        $pl_controls_html = (string) ob_get_clean();
         ?>
         <header
             id="pwp-playlist-<?php echo esc_attr((string) $playlist['id']); ?>"
@@ -86,89 +142,56 @@ $sticky_on    = !empty($general['sticky_player']);
             <?php endif; ?>
 
             <div class="pwp-playlist-hero__body">
-                <span class="pwp-playlist-hero__label"><?php esc_html_e('PLAYLIST', 'podcastwp'); ?></span>
+                <?php if ($pl_badge_on) : ?>
+                    <span class="pwp-playlist-hero__label"><?php esc_html_e('PLAYLIST', 'podcastwp'); ?></span>
+                <?php endif; ?>
+
                 <h2 class="pwp-playlist-hero__title"><?php echo esc_html((string) $playlist['title']); ?></h2>
+
                 <?php if (!empty($playlist['description'])) : ?>
                     <p class="pwp-playlist-hero__desc"><?php echo esc_html((string) $playlist['description']); ?></p>
                 <?php endif; ?>
+
                 <div class="pwp-playlist-hero__meta">
-                    <span><?php echo esc_html(sprintf(_n('%d pista', '%d pistas', (int) $playlist['trackCount'], 'podcastwp'), (int) $playlist['trackCount'])); ?></span>
-                    <span>·</span>
-                    <span title="<?php esc_attr_e('Vistas de la playlist', 'podcastwp'); ?>">👁 <strong data-pwp-pl-count="view"><?php echo esc_html((string) ($playlist['stats']['view'] ?? 0)); ?></strong></span>
-                    <span title="<?php esc_attr_e('Veces compartida', 'podcastwp'); ?>">↗ <strong data-pwp-pl-count="share"><?php echo esc_html((string) ($playlist['stats']['share'] ?? 0)); ?></strong></span>
-                </div>
-                <div class="pwp-playlist-hero__actions">
-                    <button type="button" class="pwp-btn-play-all" data-pwp-play-playlist>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                        <span><?php esc_html_e('Reproducir todo', 'podcastwp'); ?></span>
-                    </button>
+                    <span class="pwp-stat" title="<?php esc_attr_e('Total de pistas', 'podcastwp'); ?>">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                        <span><?php echo esc_html(sprintf(_n('%d pista', '%d pistas', (int) $playlist['trackCount'], 'podcastwp'), (int) $playlist['trackCount'])); ?></span>
+                    </span>
+                    <span class="pwp-stat" title="<?php esc_attr_e('Vistas de la playlist', 'podcastwp'); ?>">
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span data-pwp-pl-count="view"><?php echo esc_html((string) ($playlist['stats']['view'] ?? 0)); ?></span>
+                    </span>
                     <button
                         type="button"
-                        class="pwp-action-btn"
+                        class="pwp-stat pwp-stat--share pwp-stat--share-inline"
                         data-pwp-share-playlist
                         data-playlist-id="<?php echo esc_attr((string) $playlist['id']); ?>"
                         data-playlist-title="<?php echo esc_attr((string) $playlist['title']); ?>"
                         data-playlist-url="<?php echo esc_url((string) $playlist['shareUrl']); ?>"
+                        title="<?php echo esc_attr((string) ($general['text_share'] ?? 'Compartir')); ?>"
+                        aria-label="<?php echo esc_attr((string) ($general['text_share'] ?? 'Compartir')); ?>"
                     >
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
-                        <span><?php echo esc_html((string) ($general['text_share'] ?? 'Compartir')); ?></span>
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        <span data-pwp-pl-count="share"><?php echo esc_html((string) ($playlist['stats']['share'] ?? 0)); ?></span>
                     </button>
+                </div>
+
+                <div class="pwp-playlist-hero__actions">
+                    <button type="button" class="pwp-btn-play-all" data-pwp-play-playlist>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <span><?php esc_html_e('Reproducir todo', 'podcastwp'); ?></span>
+                    </button>
+
+                    <?php if ($pl_pos === 'hero' && $pl_controls_html !== '') : ?>
+                        <?php echo $pl_controls_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+                    <?php endif; ?>
                 </div>
             </div>
         </header>
 
-        <?php if ($pl_filters || $pl_sort || $pl_views) : ?>
+        <?php if ($pl_pos === 'below' && $pl_controls_html !== '') : ?>
             <div class="pwp-toolbar pwp-toolbar--playlist">
-                <?php if ($pl_filters && count($pl_types) > 1) : ?>
-                    <div class="pwp-filters" role="group" aria-label="<?php esc_attr_e('Filtrar pistas de la playlist', 'podcastwp'); ?>">
-                        <button type="button" class="pwp-pill is-active" data-pwp-pl-filter-type="">
-                            <?php echo esc_html((string) ($general['text_all_filter'] ?? 'Todos')); ?>
-                        </button>
-                        <?php foreach ($pl_types as $slug => $name) : ?>
-                            <button type="button" class="pwp-pill" data-pwp-pl-filter-type="<?php echo esc_attr($slug); ?>">
-                                <?php echo esc_html($name); ?>
-                            </button>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-
-                <div class="pwp-toolbar__controls">
-                    <?php if ($pl_filters) : ?>
-                        <div class="pwp-search-wrap">
-                            <input
-                                type="search"
-                                class="pwp-search-input"
-                                data-pwp-pl-search
-                                placeholder="<?php echo esc_attr((string) ($general['text_search'] ?? 'Buscar en esta playlist...')); ?>"
-                                aria-label="<?php esc_attr_e('Buscar en la playlist', 'podcastwp'); ?>"
-                            />
-                        </div>
-                    <?php endif; ?>
-
-                    <?php if ($pl_sort) : ?>
-                        <select class="pwp-select" data-pwp-pl-sort aria-label="<?php esc_attr_e('Ordenar pistas', 'podcastwp'); ?>">
-                            <option value="manual" <?php selected($pl_order, 'manual'); ?>><?php esc_html_e('Orden original', 'podcastwp'); ?></option>
-                            <option value="title_asc" <?php selected($pl_order, 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
-                            <option value="title_desc" <?php selected($pl_order, 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
-                            <option value="year_desc" <?php selected($pl_order, 'year_desc'); ?>><?php esc_html_e('Año (más reciente)', 'podcastwp'); ?></option>
-                            <option value="year_asc" <?php selected($pl_order, 'year_asc'); ?>><?php esc_html_e('Año (más antiguo)', 'podcastwp'); ?></option>
-                        </select>
-                    <?php endif; ?>
-
-                    <?php if ($pl_views) : ?>
-                        <div class="pwp-view-switcher" role="group" aria-label="<?php esc_attr_e('Cambiar vista', 'podcastwp'); ?>">
-                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'grid' ? ' is-active' : ''; ?>" data-pwp-set-view="grid" title="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista cuadrícula', 'podcastwp'); ?>">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
-                            </button>
-                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'list' ? ' is-active' : ''; ?>" data-pwp-set-view="list" title="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista lista', 'podcastwp'); ?>">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 6h16v2H4V6zm0 5h16v2H4v-2zm0 5h16v2H4v-2z"/></svg>
-                            </button>
-                            <button type="button" class="pwp-icon-btn<?php echo $args['vista'] === 'compact' ? ' is-active' : ''; ?>" data-pwp-set-view="compact" title="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>" aria-label="<?php esc_attr_e('Vista compacta Spotify', 'podcastwp'); ?>">
-                                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h18v2H3V9zm0 4h18v2H3v-2zm0 4h18v2H3v-2z"/></svg>
-                            </button>
-                        </div>
-                    <?php endif; ?>
-                </div>
+                <?php echo $pl_controls_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
             </div>
         <?php endif; ?>
     <?php elseif (!$is_single) : ?>

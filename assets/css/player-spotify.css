@@ -1521,3 +1521,80 @@ body.admin-bar .pwp-drawer {
     height: 100%;
     border: 0;
 }
+
+/* ==========================================================================
+   Barra horizontal de Playlist en una sola línea (v1.7.0)
+   ========================================================================== */
+.pwp-playlist-hero__meta {
+    gap: 8px;
+}
+
+.pwp-app button.pwp-stat--share-inline {
+    margin-left: 0;
+}
+
+.pwp-playlist-hero__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 10px;
+}
+
+.pwp-pl-inline-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.pwp-pl-search-wrap {
+    flex: 1 1 160px;
+    min-width: 120px;
+}
+
+.pwp-pl-inline-bar .pwp-search-input,
+.pwp-pl-inline-bar .pwp-pl-select {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    min-width: 0;
+}
+
+.pwp-pl-inline-bar .pwp-pl-select {
+    flex: 0 1 auto;
+    max-width: 165px;
+}
+
+.pwp-pl-inline-bar .pwp-view-switcher {
+    flex-shrink: 0;
+}
+
+.pwp-pl-inline-bar button.pwp-icon-btn {
+    width: 30px;
+    height: 30px;
+}
+
+.pwp-app button.pwp-btn-play-all {
+    flex-shrink: 0;
+    height: 36px;
+    padding: 0 16px;
+    white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+    .pwp-playlist-hero__actions,
+    .pwp-pl-inline-bar {
+        flex-wrap: wrap;
+    }
+
+    .pwp-pl-search-wrap {
+        flex: 1 1 100%;
+    }
+
+    .pwp-pl-inline-bar .pwp-pl-select {
+        flex: 1 1 auto;
+        max-width: none;
+    }
+}

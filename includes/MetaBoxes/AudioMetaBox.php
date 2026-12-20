@@ -19,6 +19,7 @@ use PodcastWP\Core\Loader;
 use PodcastWP\Core\Plugin;
 use PodcastWP\PostTypes\AudioPostType;
 use PodcastWP\PostTypes\AudioTaxonomies;
+use PodcastWP\PostTypes\PlaylistPostType;
 use PodcastWP\Security\DriveHelper;
 use PodcastWP\Security\MimeGuard;
 use PodcastWP\Security\NonceGuard;
@@ -356,6 +357,14 @@ final class AudioMetaBox
                 'copyright'          => self::getSavedSuggestions('_pwp_copyright'),
             ];
             $interpreter_chips = self::getSavedInterpreterSuggestions();
+            $all_playlists     = get_posts([
+                'post_type'      => PlaylistPostType::POST_TYPE,
+                'post_status'    => ['publish', 'draft'],
+                'posts_per_page' => 100,
+                'orderby'        => 'title',
+                'order'          => 'ASC',
+                'no_found_rows'  => true,
+            ]);
             ?>
             <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="details">
                 <div class="pwp-grid-fields">
@@ -414,6 +423,33 @@ final class AudioMetaBox
                         </select>
                         <small class="pwp-hint"><?php esc_html_e('Se sincroniza con PodcastWP > Campañas / Proyectos.', 'podcastwp'); ?></small>
                     </div>
+
+                    <?php if (is_array($all_playlists) && $all_playlists !== []) : ?>
+                        <div class="pwp-field pwp-field--full">
+                            <span class="pwp-label"><?php esc_html_e('Incluir en Playlists existentes (opcional)', 'podcastwp'); ?></span>
+                            <div class="pwp-checkbox-grid" style="margin-top:4px;">
+                                <?php foreach ($all_playlists as $pl_post) : ?>
+                                    <?php
+                                    if (!$pl_post instanceof \WP_Post) {
+                                        continue;
+                                    }
+                                    $pl_tracks   = PlaylistMetaBox::getPlaylistTrackIds($pl_post->ID);
+                                    $is_assigned = in_array($post->ID, $pl_tracks, true);
+                                    ?>
+                                    <label class="pwp-checkbox-card">
+                                        <input
+                                            type="checkbox"
+                                            name="pwp_assigned_playlists[]"
+                                            value="<?php echo esc_attr((string) $pl_post->ID); ?>"
+                                            <?php checked($is_assigned, true); ?>
+                                        />
+                                        <span><?php echo esc_html(get_the_title($pl_post->ID)); ?></span>
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                            <small class="pwp-hint"><?php esc_html_e('Marca las playlists donde deseas que aparezca este audio automáticamente.', 'podcastwp'); ?></small>
+                        </div>
+                    <?php endif; ?>
 
                     <div class="pwp-field pwp-field--full">
                         <label for="pwp_interpreters" class="pwp-label"><?php esc_html_e('Intérprete o Intérpretes', 'podcastwp'); ?></label>
@@ -718,6 +754,36 @@ final class AudioMetaBox
             }
         }
         update_post_meta($post_id, '_pwp_campaign_name', $camp_manual);
+
+        // Sincronizar asignación bidireccional con Playlists existentes.
+        $selected_pl_ids = isset($_POST['pwp_assigned_playlists']) && is_array($_POST['pwp_assigned_playlists'])
+            ? array_values(array_unique(array_filter(array_map('absint', $_POST['pwp_assigned_playlists']))))
+            : [];
+
+        $existing_playlists = get_posts([
+            'post_type'      => PlaylistPostType::POST_TYPE,
+            'post_status'    => ['publish', 'draft'],
+            'posts_per_page' => 200,
+            'fields'         => 'ids',
+            'no_found_rows'  => true,
+        ]);
+
+        if (is_array($existing_playlists)) {
+            foreach ($existing_playlists as $pl_id) {
+                $pl_id     = (int) $pl_id;
+                $tracks    = PlaylistMetaBox::getPlaylistTrackIds($pl_id);
+                $has_audio = in_array($post_id, $tracks, true);
+                $wants_it  = in_array($pl_id, $selected_pl_ids, true);
+
+                if ($wants_it && !$has_audio) {
+                    $tracks[] = $post_id;
+                    update_post_meta($pl_id, PlaylistMetaBox::META_TRACKS, array_values($tracks));
+                } elseif (!$wants_it && $has_audio) {
+                    $tracks = array_values(array_filter($tracks, static fn (int $tid): bool => $tid !== $post_id));
+                    update_post_meta($pl_id, PlaylistMetaBox::META_TRACKS, $tracks);
+                }
+            }
+        }
 
         $season  = isset($_POST['pwp_season']) && trim((string) $_POST['pwp_season']) !== ''
             ? (string) Validator::intRange(wp_unslash($_POST['pwp_season']), 1, 999, 1)

@@ -37,9 +37,11 @@ final class PlaylistMetaBox
     {
         return [
             'show_cover'         => true,
+            'show_badge'         => false,
             'show_filters'       => true,
             'show_sort'          => true,
             'show_view_switcher' => true,
+            'toolbar_position'   => 'hero', // hero | below
             'default_view'       => 'grid',
             'order_mode'         => 'manual', // manual | title_asc | title_desc | year_desc | year_asc
             'hero_bg'            => '#FFFFFF',
@@ -278,6 +280,10 @@ final class PlaylistMetaBox
                     <span><?php esc_html_e('Mostrar portada de la playlist', 'podcastwp'); ?></span>
                 </label>
                 <label class="pwp-checkbox-card">
+                    <input type="checkbox" name="pwp_pl_settings[show_badge]" value="1" <?php checked(!empty($pl_set['show_badge']), true); ?> />
+                    <span><?php esc_html_e('Mostrar etiqueta "PLAYLIST"', 'podcastwp'); ?></span>
+                </label>
+                <label class="pwp-checkbox-card">
                     <input type="checkbox" name="pwp_pl_settings[show_filters]" value="1" <?php checked(!empty($pl_set['show_filters']), true); ?> />
                     <span><?php esc_html_e('Mostrar filtros y buscador', 'podcastwp'); ?></span>
                 </label>
@@ -298,6 +304,14 @@ final class PlaylistMetaBox
                         <option value="grid" <?php selected($pl_set['default_view'], 'grid'); ?>><?php esc_html_e('Grid (Tarjetas)', 'podcastwp'); ?></option>
                         <option value="list" <?php selected($pl_set['default_view'], 'list'); ?>><?php esc_html_e('Lista detallada', 'podcastwp'); ?></option>
                         <option value="compact" <?php selected($pl_set['default_view'], 'compact'); ?>><?php esc_html_e('Compacto Spotify', 'podcastwp'); ?></option>
+                    </select>
+                </div>
+
+                <div class="pwp-field">
+                    <label for="pwp_pl_toolbar_position" class="pwp-label"><?php esc_html_e('Ubicación de filtros y controles', 'podcastwp'); ?></label>
+                    <select id="pwp_pl_toolbar_position" name="pwp_pl_settings[toolbar_position]" class="pwp-input">
+                        <option value="hero" <?php selected((string) ($pl_set['toolbar_position'] ?? 'hero'), 'hero'); ?>><?php esc_html_e('En la portada (al costado de Reproducir todo)', 'podcastwp'); ?></option>
+                        <option value="below" <?php selected((string) ($pl_set['toolbar_position'] ?? 'hero'), 'below'); ?>><?php esc_html_e('Barra horizontal debajo de la portada', 'podcastwp'); ?></option>
                     </select>
                 </div>
 
@@ -416,9 +430,11 @@ final class PlaylistMetaBox
 
         $clean_set = [
             'show_cover'         => Validator::bool($raw_set['show_cover'] ?? false),
+            'show_badge'         => Validator::bool($raw_set['show_badge'] ?? false),
             'show_filters'       => Validator::bool($raw_set['show_filters'] ?? false),
             'show_sort'          => Validator::bool($raw_set['show_sort'] ?? false),
             'show_view_switcher' => Validator::bool($raw_set['show_view_switcher'] ?? false),
+            'toolbar_position'   => Validator::inList($raw_set['toolbar_position'] ?? 'hero', ['hero', 'below'], 'hero'),
             'default_view'       => Validator::inList($raw_set['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
             'order_mode'         => Validator::inList($raw_set['order_mode'] ?? 'manual', ['manual', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
             'hero_bg'            => Validator::hexColor($raw_set['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),

@@ -966,6 +966,12 @@
                     return;
                 }
 
+                if (target.matches('[data-pwp-pl-filter-select]') && target instanceof HTMLSelectElement) {
+                    this.state.plType = target.value || '';
+                    this.applyPlaylistFilterAndSort();
+                    return;
+                }
+
                 if (target.matches('[data-pwp-pl-sort]') && target instanceof HTMLSelectElement) {
                     this.state.plSort = target.value || 'manual';
                     this.applyPlaylistFilterAndSort();
