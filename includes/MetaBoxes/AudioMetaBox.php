@@ -365,6 +365,14 @@ final class AudioMetaBox
             ?>
             <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="details">
                 <div class="pwp-grid-fields">
+                    <div class="pwp-field pwp-field--full">
+                        <label class="pwp-checkbox-card" style="max-width:420px;">
+                            <input type="checkbox" id="pwp_is_podcast" name="pwp_is_podcast" value="1" <?php checked(!empty($meta['is_podcast']), true); ?> />
+                            <span><strong><?php esc_html_e('Marcar este audio como Podcast', 'podcastwp'); ?></strong></span>
+                        </label>
+                        <small class="pwp-hint"><?php esc_html_e('Cambia "Año de lanzamiento" por "Fecha de emisión" y muestra la Temporada y Episodio en la tarjeta.', 'podcastwp'); ?></small>
+                    </div>
+
                     <div class="pwp-field">
                         <label for="pwp_track_name" class="pwp-label"><?php esc_html_e('Nombre de audio / canción', 'podcastwp'); ?></label>
                         <input
@@ -377,7 +385,7 @@ final class AudioMetaBox
                         />
                     </div>
 
-                    <div class="pwp-field">
+                    <div class="pwp-field" data-pwp-year-wrap <?php echo !empty($meta['is_podcast']) ? 'style="display:none;"' : ''; ?>>
                         <label for="pwp_release_year" class="pwp-label"><?php esc_html_e('Año de lanzamiento', 'podcastwp'); ?></label>
                         <input
                             type="number"
@@ -391,6 +399,21 @@ final class AudioMetaBox
                         />
                         <label class="pwp-checkbox-label" style="margin-top:4px;">
                             <input type="checkbox" name="pwp_force_new" value="1" <?php checked(!empty($meta['force_new']), true); ?> />
+                            <span><?php esc_html_e('Destacar con etiqueta "NUEVO"', 'podcastwp'); ?></span>
+                        </label>
+                    </div>
+
+                    <div class="pwp-field" data-pwp-broadcast-wrap <?php echo empty($meta['is_podcast']) ? 'style="display:none;"' : ''; ?>>
+                        <label for="pwp_broadcast_date" class="pwp-label"><?php esc_html_e('Fecha de emisión', 'podcastwp'); ?></label>
+                        <input
+                            type="date"
+                            id="pwp_broadcast_date"
+                            name="pwp_broadcast_date"
+                            value="<?php echo esc_attr($meta['broadcast_date']); ?>"
+                            class="pwp-input"
+                        />
+                        <label class="pwp-checkbox-label" style="margin-top:4px;">
+                            <input type="checkbox" name="pwp_force_new_podcast" value="1" <?php checked(!empty($meta['force_new']), true); ?> />
                             <span><?php esc_html_e('Destacar con etiqueta "NUEVO"', 'podcastwp'); ?></span>
                         </label>
                     </div>
@@ -730,10 +753,29 @@ final class AudioMetaBox
         update_post_meta($post_id, '_pwp_download_mode', $download);
 
         // 2. Detalles del Audio.
+        $is_podcast     = Validator::bool($_POST['pwp_is_podcast'] ?? false);
+        $broadcast_date = Validator::date(isset($_POST['pwp_broadcast_date']) ? wp_unslash($_POST['pwp_broadcast_date']) : '');
+        $release_year   = Validator::year(isset($_POST['pwp_release_year']) ? wp_unslash($_POST['pwp_release_year']) : '');
+
+        // Si es podcast con fecha de emisión, derivar el año automáticamente para mantener compatibilidad con el filtro de años.
+        if ($is_podcast && $broadcast_date !== '') {
+            $release_year = substr($broadcast_date, 0, 4);
+        }
+
+        $force_new = $is_podcast
+            ? Validator::bool($_POST['pwp_force_new_podcast'] ?? false)
+            : Validator::bool($_POST['pwp_force_new'] ?? false);
+
+        update_post_meta($post_id, '_pwp_is_podcast', $is_podcast ? '1' : '0');
+        update_post_meta($post_id, '_pwp_broadcast_date', $broadcast_date);
         update_post_meta($post_id, '_pwp_track_name', Validator::text(isset($_POST['pwp_track_name']) ? wp_unslash($_POST['pwp_track_name']) : '', 200));
         update_post_meta($post_id, '_pwp_description', Validator::textarea(isset($_POST['pwp_description']) ? wp_unslash($_POST['pwp_description']) : '', 15000));
-        update_post_meta($post_id, '_pwp_release_year', Validator::year(isset($_POST['pwp_release_year']) ? wp_unslash($_POST['pwp_release_year']) : ''));
-        update_post_meta($post_id, '_pwp_force_new', Validator::bool($_POST['pwp_force_new'] ?? false) ? '1' : '0');
+        update_post_meta($post_id, '_pwp_release_year', $release_year);
+        update_post_meta($post_id, '_pwp_force_new', $force_new ? '1' : '0');
+
+        if ($is_podcast && term_exists('podcast', AudioTaxonomies::TAX_TYPE)) {
+            wp_set_post_terms($post_id, ['podcast'], AudioTaxonomies::TAX_TYPE, true);
+        }
         update_post_meta($post_id, '_pwp_author', Validator::text(isset($_POST['pwp_author']) ? wp_unslash($_POST['pwp_author']) : '', 160));
         update_post_meta($post_id, '_pwp_interpreters', Validator::textarea(isset($_POST['pwp_interpreters']) ? wp_unslash($_POST['pwp_interpreters']) : '', 2000));
         update_post_meta($post_id, '_pwp_choir', Validator::textarea(isset($_POST['pwp_choir']) ? wp_unslash($_POST['pwp_choir']) : '', 2000));
@@ -922,6 +964,8 @@ final class AudioMetaBox
             'can_download'      => $can_download,
             'track_name'         => (string) get_post_meta($post_id, '_pwp_track_name', true),
             'description'        => (string) get_post_meta($post_id, '_pwp_description', true),
+            'is_podcast'         => get_post_meta($post_id, '_pwp_is_podcast', true) === '1',
+            'broadcast_date'     => (string) get_post_meta($post_id, '_pwp_broadcast_date', true),
             'release_year'       => (string) get_post_meta($post_id, '_pwp_release_year', true),
             'force_new'          => get_post_meta($post_id, '_pwp_force_new', true) === '1',
             'author'             => (string) get_post_meta($post_id, '_pwp_author', true),

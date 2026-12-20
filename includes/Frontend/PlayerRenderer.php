@@ -444,7 +444,16 @@ final class PlayerRenderer
                 ];
             }
         }
-        if (!empty($player['show_year']) && $meta['release_year'] !== '') {
+        $is_podcast = !empty($meta['is_podcast']);
+        $broadcast_formatted = '';
+        if ($meta['broadcast_date'] !== '') {
+            $ts = strtotime($meta['broadcast_date']);
+            $broadcast_formatted = $ts !== false ? wp_date('d/m/Y', $ts) : $meta['broadcast_date'];
+        }
+
+        if ($is_podcast && $broadcast_formatted !== '') {
+            $credits[] = ['label' => __('Fecha de emisión', 'podcastwp'), 'value' => $broadcast_formatted];
+        } elseif (!empty($player['show_year']) && $meta['release_year'] !== '') {
             $credits[] = ['label' => __('Año de lanzamiento', 'podcastwp'), 'value' => $meta['release_year']];
         }
         if (!empty($player['show_campaign']) && $campaign_label !== '') {
@@ -518,11 +527,29 @@ final class PlayerRenderer
             $meta['recording_location'],
         ])));
 
+        $episode_label = '';
+        if ($is_podcast && ($meta['season'] !== '' || $meta['episode'] !== '')) {
+            $parts = [];
+            if ($meta['season'] !== '') {
+                $parts[] = sprintf(__('Temp. %s', 'podcastwp'), $meta['season']);
+            }
+            if ($meta['episode'] !== '') {
+                $parts[] = sprintf(__('Ep. %s', 'podcastwp'), $meta['episode']);
+            }
+            $episode_label = implode(' · ', $parts);
+        }
+
         return [
-            'id'              => $post_id,
-            'title'           => $title,
-            'author'          => $meta['author'],
-            'year'            => $meta['release_year'],
+            'id'                   => $post_id,
+            'title'                => $title,
+            'author'               => $meta['author'],
+            'isPodcast'            => $is_podcast,
+            'broadcastDate'        => $meta['broadcast_date'],
+            'broadcastFormatted'   => $broadcast_formatted,
+            'season'               => $meta['season'],
+            'episode'              => $meta['episode'],
+            'episodeLabel'         => $episode_label,
+            'year'                 => $meta['release_year'],
             'publishedAt'     => $post_ts,
             'isNew'           => $is_new,
             'newBadgeText'    => $new_text,

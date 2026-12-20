@@ -554,7 +554,8 @@
             const lyricsEl = this.drawer.querySelector('[data-pwp-drawer-lyrics]');
 
             if (titleEl) titleEl.textContent = track.title || '';
-            if (subEl) subEl.textContent = [track.author, track.year].filter(Boolean).join(' · ');
+            const dateDisplay = track.isPodcast && track.broadcastFormatted ? track.broadcastFormatted : track.year;
+            if (subEl) subEl.textContent = [track.author, track.episodeLabel, dateDisplay].filter(Boolean).join(' · ');
             if (ytEl instanceof HTMLElement) {
                 ytEl.innerHTML = '';
                 if (track.youtubeUrl) {

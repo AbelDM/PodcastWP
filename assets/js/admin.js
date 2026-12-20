@@ -692,6 +692,25 @@
         });
     };
 
+    /**
+     * Alterna entre Año de lanzamiento y Fecha de emisión cuando se marca como Podcast.
+     */
+    const initPodcastModeToggle = () => {
+        const checkbox = document.getElementById('pwp_is_podcast');
+        const yearWrap = document.querySelector('[data-pwp-year-wrap]');
+        const broadcastWrap = document.querySelector('[data-pwp-broadcast-wrap]');
+        if (!(checkbox instanceof HTMLInputElement)) return;
+
+        const sync = () => {
+            const isPod = checkbox.checked;
+            if (yearWrap instanceof HTMLElement) yearWrap.style.display = isPod ? 'none' : '';
+            if (broadcastWrap instanceof HTMLElement) broadcastWrap.style.display = isPod ? '' : 'none';
+        };
+
+        checkbox.addEventListener('change', sync);
+        sync();
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
         initMetaboxTabs();
         initSourceSelector();
@@ -702,5 +721,6 @@
         initPlaylistBuilder();
         initCampaignSync();
         initInterpreterChips();
+        initPodcastModeToggle();
     });
 })();

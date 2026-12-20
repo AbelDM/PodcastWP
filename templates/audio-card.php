@@ -60,10 +60,20 @@ $track_id = (int) $track['id'];
 
     <div class="pwp-card__content">
         <div class="pwp-card__head">
+            <?php if (!empty($track['isPodcast']) && !empty($track['episodeLabel'])) : ?>
+                <div class="pwp-card__podcast-row">
+                    <span class="pwp-episode-badge"><?php echo esc_html((string) $track['episodeLabel']); ?></span>
+                </div>
+            <?php endif; ?>
+
             <div class="pwp-card__title-row">
                 <h3 class="pwp-card__title"><?php echo esc_html((string) $track['title']); ?></h3>
-                <?php if (!empty($track['year'])) : ?>
-                    <span class="pwp-year-badge" title="<?php esc_attr_e('Año de lanzamiento', 'podcastwp'); ?>">
+                <?php if (!empty($track['isPodcast']) && !empty($track['broadcastFormatted'])) : ?>
+                    <span class="pwp-year-badge" title="<?php esc_attr_e('Fecha de emisión', 'podcastwp'); ?>">
+                        <?php echo esc_html((string) $track['broadcastFormatted']); ?>
+                    </span>
+                <?php elseif (!empty($track['year'])) : ?>
+                    <span class="pwp-year-badge" title="<?php echo !empty($track['isPodcast']) ? esc_attr__('Fecha de emisión', 'podcastwp') : esc_attr__('Año de lanzamiento', 'podcastwp'); ?>">
                         <?php echo esc_html((string) $track['year']); ?>
                     </span>
                 <?php endif; ?>
