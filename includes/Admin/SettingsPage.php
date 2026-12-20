@@ -687,10 +687,12 @@ final class SettingsPage
                 <label class="pwp-label"><?php esc_html_e('Orden inicial de las pistas', 'podcastwp'); ?></label>
                 <select name="pwp_settings[playlist][order_mode]" class="pwp-input">
                     <option value="manual" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'manual'); ?>><?php esc_html_e('Orden manual de la playlist', 'podcastwp'); ?></option>
+                    <option value="date_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'date_desc'); ?>><?php esc_html_e('Fecha de publicación (más reciente)', 'podcastwp'); ?></option>
+                    <option value="date_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'date_asc'); ?>><?php esc_html_e('Fecha de publicación (más antiguo)', 'podcastwp'); ?></option>
                     <option value="title_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
                     <option value="title_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
-                    <option value="year_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_desc'); ?>><?php esc_html_e('Fecha de lanzamiento (más reciente)', 'podcastwp'); ?></option>
-                    <option value="year_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_asc'); ?>><?php esc_html_e('Fecha de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
+                    <option value="year_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_desc'); ?>><?php esc_html_e('Año de lanzamiento (más reciente)', 'podcastwp'); ?></option>
+                    <option value="year_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_asc'); ?>><?php esc_html_e('Año de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
                 </select>
             </div>
         </div>
@@ -1194,7 +1196,7 @@ final class SettingsPage
             'show_view_switcher' => Validator::bool($in['show_view_switcher'] ?? false),
             'toolbar_position'   => Validator::inList($in['toolbar_position'] ?? 'hero', ['hero', 'below'], 'hero'),
             'default_view'       => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
-            'order_mode'         => Validator::inList($in['order_mode'] ?? 'manual', ['manual', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
+            'order_mode'         => Validator::inList($in['order_mode'] ?? 'manual', ['manual', 'date_desc', 'date_asc', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
             'hero_bg'            => Validator::hexColor($in['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),
             'hero_accent'        => Validator::hexColor($in['hero_accent'] ?? '#1DB954', '#1DB954'),
             'title_size'         => Validator::intRange($in['title_size'] ?? 24, 14, 48, 24),

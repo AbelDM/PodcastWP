@@ -648,6 +648,12 @@
                 const ta = this.tracks.get(Number(a.getAttribute('data-track-id'))) || {};
                 const tb = this.tracks.get(Number(b.getAttribute('data-track-id'))) || {};
 
+                if (sortMode === 'date_desc') {
+                    return (Number(tb.publishedAt) || 0) - (Number(ta.publishedAt) || 0);
+                }
+                if (sortMode === 'date_asc') {
+                    return (Number(ta.publishedAt) || 0) - (Number(tb.publishedAt) || 0);
+                }
                 if (sortMode === 'title_asc') {
                     return String(ta.title || '').localeCompare(String(tb.title || ''), undefined, { sensitivity: 'base' });
                 }

@@ -105,6 +105,8 @@ $sticky_on    = !empty($general['sticky_player']);
                 <?php if ($pl_sort) : ?>
                     <select class="pwp-select pwp-pl-select" data-pwp-pl-sort aria-label="<?php esc_attr_e('Ordenar pistas', 'podcastwp'); ?>">
                         <option value="manual" <?php selected($pl_order, 'manual'); ?>><?php esc_html_e('Orden original', 'podcastwp'); ?></option>
+                        <option value="date_desc" <?php selected($pl_order, 'date_desc'); ?>><?php esc_html_e('Publicación (reciente)', 'podcastwp'); ?></option>
+                        <option value="date_asc" <?php selected($pl_order, 'date_asc'); ?>><?php esc_html_e('Publicación (antiguo)', 'podcastwp'); ?></option>
                         <option value="title_asc" <?php selected($pl_order, 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
                         <option value="title_desc" <?php selected($pl_order, 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
                         <option value="year_desc" <?php selected($pl_order, 'year_desc'); ?>><?php esc_html_e('Año (reciente)', 'podcastwp'); ?></option>

@@ -350,10 +350,12 @@ final class PlaylistMetaBox
                     <label for="pwp_pl_order_mode" class="pwp-label"><?php esc_html_e('Orden inicial de las pistas', 'podcastwp'); ?></label>
                     <select id="pwp_pl_order_mode" name="pwp_pl_settings[order_mode]" class="pwp-input">
                         <option value="manual" <?php selected($pl_set['order_mode'], 'manual'); ?>><?php esc_html_e('Orden manual de la playlist', 'podcastwp'); ?></option>
+                        <option value="date_desc" <?php selected($pl_set['order_mode'], 'date_desc'); ?>><?php esc_html_e('Fecha de publicación (más reciente)', 'podcastwp'); ?></option>
+                        <option value="date_asc" <?php selected($pl_set['order_mode'], 'date_asc'); ?>><?php esc_html_e('Fecha de publicación (más antiguo)', 'podcastwp'); ?></option>
                         <option value="title_asc" <?php selected($pl_set['order_mode'], 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
                         <option value="title_desc" <?php selected($pl_set['order_mode'], 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
-                        <option value="year_desc" <?php selected($pl_set['order_mode'], 'year_desc'); ?>><?php esc_html_e('Fecha de lanzamiento (más reciente)', 'podcastwp'); ?></option>
-                        <option value="year_asc" <?php selected($pl_set['order_mode'], 'year_asc'); ?>><?php esc_html_e('Fecha de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
+                        <option value="year_desc" <?php selected($pl_set['order_mode'], 'year_desc'); ?>><?php esc_html_e('Año de lanzamiento (más reciente)', 'podcastwp'); ?></option>
+                        <option value="year_asc" <?php selected($pl_set['order_mode'], 'year_asc'); ?>><?php esc_html_e('Año de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
                     </select>
                 </div>
             </div>

@@ -264,6 +264,8 @@ final class PlayerRenderer
             $tracks,
             static function (array $a, array $b) use ($mode): int {
                 return match ($mode) {
+                    'date_desc'  => ((int) ($b['publishedAt'] ?? 0)) <=> ((int) ($a['publishedAt'] ?? 0)),
+                    'date_asc'   => ((int) ($a['publishedAt'] ?? 0)) <=> ((int) ($b['publishedAt'] ?? 0)),
                     'title_asc'  => strcasecmp((string) ($a['title'] ?? ''), (string) ($b['title'] ?? '')),
                     'title_desc' => strcasecmp((string) ($b['title'] ?? ''), (string) ($a['title'] ?? '')),
                     'year_desc'  => ((int) ($b['year'] ?? 0)) <=> ((int) ($a['year'] ?? 0)),
@@ -476,6 +478,7 @@ final class PlayerRenderer
             'title'           => $title,
             'author'          => $meta['author'],
             'year'            => $meta['release_year'],
+            'publishedAt'     => $post_ts,
             'isNew'           => $is_new,
             'newBadgeText'    => $new_text,
             'youtubeUrl'      => $meta['youtube_url'],
