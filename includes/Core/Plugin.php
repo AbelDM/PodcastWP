@@ -1,0 +1,282 @@
+<?php
+/**
+ * Clase orquestadora principal de PodcastWP.
+ *
+ * @package PodcastWP\Core
+ */
+
+declare(strict_types=1);
+
+namespace PodcastWP\Core;
+
+use PodcastWP\PostTypes\AudioPostType;
+use PodcastWP\PostTypes\AudioTaxonomies;
+use PodcastWP\Security\MimeGuard;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Singleton principal que coordina todos los módulos del plugin.
+ */
+final class Plugin
+{
+    private static ?self $instance = null;
+
+    private Loader $loader;
+
+    private bool $booted = false;
+
+    /**
+     * Constructor privado (patrón Singleton).
+     */
+    private function __construct()
+    {
+        $this->loader = new Loader();
+    }
+
+    /**
+     * Evita la clonación del singleton.
+     */
+    private function __clone()
+    {
+    }
+
+    /**
+     * Evita la deserialización del singleton.
+     */
+    public function __wakeup(): void
+    {
+        throw new \LogicException('No se permite deserializar la instancia de PodcastWP.');
+    }
+
+    /**
+     * Retorna la instancia única de PodcastWP.
+     */
+    public static function getInstance(): self
+    {
+        if (self::$instance === null) {
+            self::$instance = new self();
+        }
+
+        return self::$instance;
+    }
+
+    /**
+     * Inicializa todos los módulos del plugin y ejecuta los hooks.
+     */
+    public function boot(): void
+    {
+        if ($this->booted) {
+            return;
+        }
+
+        $this->booted = true;
+
+        $this->loader->addAction('init', $this, 'loadTextDomain', 1);
+        $this->loader->addAction('plugins_loaded', $this, 'maybeUpgradeDatabase', 20);
+        $this->loader->addAction('wp_initialize_site', $this, 'onNewMultisiteBlog', 10, 1);
+
+        $this->registerCoreModules();
+        $this->registerOptionalPhaseModules();
+
+        $this->loader->run();
+    }
+
+    /**
+     * Devuelve el gestor de hooks.
+     */
+    public function getLoader(): Loader
+    {
+        return $this->loader;
+    }
+
+    /**
+     * Carga el dominio de traducciones del plugin.
+     */
+    public function loadTextDomain(): void
+    {
+        load_plugin_textdomain(
+            PWP_TEXT_DOMAIN,
+            false,
+            dirname(PWP_PLUGIN_BASENAME) . '/languages'
+        );
+    }
+
+    /**
+     * Verifica si la versión de base de datos cambió y actualiza la tabla si es necesario.
+     */
+    public function maybeUpgradeDatabase(): void
+    {
+        $installed_db = (string) get_option('pwp_db_version', '');
+        if ($installed_db !== PWP_DB_VERSION) {
+            Activator::createAnalyticsTable();
+            update_option('pwp_db_version', PWP_DB_VERSION, false);
+        }
+    }
+
+    /**
+     * Inicializa tabla y taxonomías al crear un nuevo sub-sitio en Multisite.
+     *
+     * @param \WP_Site $new_site Objeto del nuevo sitio.
+     */
+    public function onNewMultisiteBlog(\WP_Site $new_site): void
+    {
+        if (!function_exists('is_plugin_active_for_network') || !is_plugin_active_for_network(PWP_PLUGIN_BASENAME)) {
+            return;
+        }
+
+        switch_to_blog((int) $new_site->blog_id);
+        Activator::activate(false);
+        restore_current_blog();
+    }
+
+    /**
+     * Devuelve las opciones actuales combinadas con los valores por defecto.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getSettings(): array
+    {
+        $saved    = get_option('pwp_settings', []);
+        $defaults = self::getDefaultSettings();
+
+        if (!is_array($saved)) {
+            return $defaults;
+        }
+
+        foreach ($defaults as $section => $values) {
+            if (!isset($saved[$section]) || !is_array($saved[$section])) {
+                $saved[$section] = $values;
+                continue;
+            }
+
+            $saved[$section] = array_merge($values, $saved[$section]);
+        }
+
+        return $saved;
+    }
+
+    /**
+     * Estructura completa de ajustes por defecto de PodcastWP.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function getDefaultSettings(): array
+    {
+        return [
+            'general' => [
+                'default_view'        => 'grid', // grid | list | compact
+                'per_page'            => 12,
+                'sticky_player'       => true,
+                'text_play'           => 'Reproducir',
+                'text_pause'          => 'Pausar',
+                'text_download'       => 'Descargar',
+                'text_share'          => 'Compartir',
+                'text_details'        => 'Detalles',
+                'text_lyrics'         => 'Letra / Transcripción',
+                'text_search'         => 'Buscar audios, autores o campañas...',
+                'text_all_filter'     => 'Todos',
+                'text_no_results'     => 'No se encontraron audios que coincidan con tu búsqueda.',
+                'text_copied'         => 'Enlace copiado al portapapeles',
+                'share_networks'      => [
+                    'copy'     => true,
+                    'whatsapp' => true,
+                    'facebook' => true,
+                    'x'        => true,
+                    'linkedin' => true,
+                    'telegram' => true,
+                ],
+            ],
+            'appearance' => [
+                'theme_mode'      => 'dark', // dark | light | auto
+                'primary_color'   => '#1DB954',
+                'bg_color'        => '#121212',
+                'card_color'      => '#181818',
+                'text_primary'    => '#FFFFFF',
+                'text_secondary'  => '#B3B3B3',
+                'border_radius'   => 12,
+                'custom_css'      => '',
+            ],
+            'player' => [
+                'enable_waveform'    => true,
+                'allow_download'     => true,
+                'autoplay_next'      => true,
+                'speeds'             => ['0.75', '1', '1.25', '1.5', '2'],
+                'show_author'        => true,
+                'show_year'          => true,
+                'show_production'    => true,
+                'show_realization'   => true,
+                'show_campaign'      => true,
+                'show_episode'       => true,
+                'show_duration'      => true,
+                'show_format'        => false,
+                'show_custom_fields' => true,
+                'show_lyrics'        => true,
+            ],
+            'security' => [
+                'allowed_formats'    => ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus'],
+                'anti_hotlink'       => false,
+                'clean_on_uninstall' => false,
+                'enable_schema'      => true,
+                'enable_rss'         => true,
+                'rss_slug'           => 'podcastwp-feed',
+                'rss_title'          => '',
+                'rss_description'    => '',
+                'rss_author'         => PWP_AUTHOR_NAME,
+            ],
+        ];
+    }
+
+    /**
+     * Registra los módulos base implementados en la Fase 1.
+     */
+    private function registerCoreModules(): void
+    {
+        $post_type = new AudioPostType();
+        $post_type->register($this->loader);
+
+        $taxonomies = new AudioTaxonomies();
+        $taxonomies->register($this->loader);
+
+        $mime_guard = new MimeGuard();
+        $mime_guard->register($this->loader);
+    }
+
+    /**
+     * Registra automáticamente módulos de fases posteriores a medida que existan.
+     */
+    private function registerOptionalPhaseModules(): void
+    {
+        $modules = [
+            // Fase 2: Metaboxes y Campos Dinámicos.
+            'PodcastWP\\MetaBoxes\\AudioMetaBox',
+            'PodcastWP\\MetaBoxes\\CustomFieldsManager',
+            // Fase 3: Admin (Ajustes, Autor, Import/Export).
+            'PodcastWP\\Admin\\SettingsPage',
+            'PodcastWP\\Admin\\AuthorPage',
+            'PodcastWP\\Admin\\ImportExport',
+            // Fase 4: Frontend y AJAX.
+            'PodcastWP\\Frontend\\Assets',
+            'PodcastWP\\Frontend\\Shortcode',
+            'PodcastWP\\Frontend\\Block',
+            'PodcastWP\\Ajax\\AudioAjaxController',
+            'PodcastWP\\Ajax\\DownloadController',
+            // Fase 5: Analítica, SEO, RSS y Actualizador GitHub.
+            'PodcastWP\\Admin\\AnalyticsPage',
+            'PodcastWP\\Frontend\\SchemaSEO',
+            'PodcastWP\\Frontend\\RssFeed',
+            'PodcastWP\\Updater\\GitHubUpdater',
+        ];
+
+        foreach ($modules as $class_name) {
+            if (!class_exists($class_name)) {
+                continue;
+            }
+
+            $instance = new $class_name();
+            if (method_exists($instance, 'register')) {
+                $instance->register($this->loader);
+            }
+        }
+    }
+}

@@ -1,0 +1,282 @@
+<?php
+/**
+ * Sistema nativo de actualizaciones automáticas desde GitHub (wp-plugins-updates).
+ *
+ * Utiliza wp_remote_get(), transients y filtros nativos de WordPress sin librerías externas.
+ *
+ * @package PodcastWP\Updater
+ */
+
+declare(strict_types=1);
+
+namespace PodcastWP\Updater;
+
+use PodcastWP\Core\Loader;
+use PodcastWP\Security\NonceGuard;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Conecta PodcastWP al manifiesto JSON alojado en AbelDM/wp-plugins-updates.
+ */
+final class GitHubUpdater
+{
+    private const TRANSIENT_KEY = 'pwp_github_update_info';
+    private const CACHE_TTL     = 12 * HOUR_IN_SECONDS;
+    private const PLUGIN_SLUG   = 'podcastwp';
+    private const MANIFEST_URL  = 'https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/podcastwp.json';
+
+    /**
+     * Registra los filtros nativos de actualización de WordPress.
+     */
+    public function register(Loader $loader): void
+    {
+        $loader->addFilter('pre_set_site_transient_update_plugins', $this, 'checkForUpdate', 10, 1);
+        $loader->addFilter('plugins_api', $this, 'pluginInfoPopup', 20, 3);
+        $loader->addFilter('upgrader_post_install', $this, 'normalizeInstalledDirectory', 10, 3);
+        $loader->addAction('upgrader_process_complete', $this, 'purgeCacheOnUpgrade', 10, 2);
+        $loader->addFilter('plugin_row_meta', $this, 'addCheckUpdateLink', 10, 2);
+        $loader->addAction('admin_init', $this, 'handleManualUpdateCheck', 10, 0);
+    }
+
+    /**
+     * Inyecta información de nueva versión en el transient de actualizaciones de WordPress.
+     *
+     * @param mixed $transient Objeto transient de update_plugins.
+     * @return mixed
+     */
+    public function checkForUpdate(mixed $transient): mixed
+    {
+        if (!is_object($transient) || empty($transient->checked)) {
+            return $transient;
+        }
+
+        $remote = $this->fetchRemoteManifest();
+        if ($remote === null) {
+            return $transient;
+        }
+
+        $remote_version = (string) ($remote['version'] ?? '');
+        $requires_php   = (string) ($remote['requires_php'] ?? PWP_MIN_PHP_VERSION);
+        $requires_wp    = (string) ($remote['requires'] ?? PWP_MIN_WP_VERSION);
+        $download_url   = (string) ($remote['download_url'] ?? '');
+
+        global $wp_version;
+
+        $is_newer = $remote_version !== '' && version_compare(PWP_VERSION, $remote_version, '<');
+        $php_ok   = version_compare(PHP_VERSION, $requires_php, '>=');
+        $wp_ok    = !isset($wp_version) || version_compare((string) $wp_version, $requires_wp, '>=');
+
+        if ($is_newer && $php_ok && $wp_ok && $download_url !== '') {
+            $update               = new \stdClass();
+            $update->id           = 'https://github.com/AbelDM/PodcastWP';
+            $update->slug         = self::PLUGIN_SLUG;
+            $update->plugin       = PWP_PLUGIN_BASENAME;
+            $update->new_version  = $remote_version;
+            $update->url          = (string) ($remote['homepage'] ?? 'https://github.com/AbelDM/PodcastWP');
+            $update->package      = esc_url_raw($download_url);
+            $update->tested       = (string) ($remote['tested'] ?? '');
+            $update->requires_php = $requires_php;
+            $update->requires     = $requires_wp;
+
+            if (!empty($remote['icons']) && is_array($remote['icons'])) {
+                $update->icons = $remote['icons'];
+            }
+
+            $transient->response[PWP_PLUGIN_BASENAME] = $update;
+        } else {
+            $no_update              = new \stdClass();
+            $no_update->slug        = self::PLUGIN_SLUG;
+            $no_update->plugin      = PWP_PLUGIN_BASENAME;
+            $no_update->new_version = PWP_VERSION;
+            $no_update->url         = 'https://github.com/AbelDM/PodcastWP';
+            $no_update->package     = '';
+
+            $transient->no_update[PWP_PLUGIN_BASENAME] = $no_update;
+        }
+
+        return $transient;
+    }
+
+    /**
+     * Provee los detalles para el modal "Ver detalles de la versión" en wp-admin/plugins.php.
+     *
+     * @param mixed  $result Resultado previo.
+     * @param string $action Acción solicitada.
+     * @param object $args   Argumentos de plugins_api.
+     * @return mixed
+     */
+    public function pluginInfoPopup(mixed $result, string $action, object $args): mixed
+    {
+        if ($action !== 'plugin_information' || empty($args->slug) || $args->slug !== self::PLUGIN_SLUG) {
+            return $result;
+        }
+
+        $remote = $this->fetchRemoteManifest();
+        if ($remote === null) {
+            return $result;
+        }
+
+        $info                = new \stdClass();
+        $info->name          = (string) ($remote['name'] ?? 'PodcastWP');
+        $info->slug          = self::PLUGIN_SLUG;
+        $info->version       = (string) ($remote['version'] ?? PWP_VERSION);
+        $info->author        = '<a href="' . esc_url(PWP_AUTHOR_WHATSAPP_URL) . '">' . esc_html((string) ($remote['author'] ?? PWP_AUTHOR_NAME)) . '</a>';
+        $info->homepage      = (string) ($remote['homepage'] ?? 'https://github.com/AbelDM/PodcastWP');
+        $info->requires      = (string) ($remote['requires'] ?? PWP_MIN_WP_VERSION);
+        $info->tested        = (string) ($remote['tested'] ?? '');
+        $info->requires_php  = (string) ($remote['requires_php'] ?? PWP_MIN_PHP_VERSION);
+        $info->last_updated  = (string) ($remote['last_updated'] ?? '');
+        $info->download_link = (string) ($remote['download_url'] ?? '');
+        $info->sections      = [
+            'description'  => wp_kses_post((string) ($remote['sections']['description'] ?? '')),
+            'installation' => wp_kses_post((string) ($remote['sections']['installation'] ?? '')),
+            'changelog'    => wp_kses_post((string) ($remote['sections']['changelog'] ?? '')),
+        ];
+
+        if (!empty($remote['banners']) && is_array($remote['banners'])) {
+            $info->banners = $remote['banners'];
+        }
+
+        return $info;
+    }
+
+    /**
+     * Garantiza que la carpeta instalada mantenga el slug exacto podcastwp/ tras descomprimir el ZIP de GitHub.
+     *
+     * @param bool|mixed           $response   Resultado de la instalación.
+     * @param array<string, mixed> $hook_extra Metadatos del paquete.
+     * @param array<string, mixed> $result     Rutas de destino.
+     * @return array<string, mixed>
+     */
+    public function normalizeInstalledDirectory(mixed $response, array $hook_extra, array $result): array
+    {
+        if (empty($hook_extra['plugin']) || $hook_extra['plugin'] !== PWP_PLUGIN_BASENAME) {
+            return $result;
+        }
+
+        global $wp_filesystem;
+
+        $proper_destination = trailingslashit(WP_PLUGIN_DIR) . self::PLUGIN_SLUG;
+        if (
+            isset($result['destination'])
+            && is_string($result['destination'])
+            && rtrim($result['destination'], '/\\') !== rtrim($proper_destination, '/\\')
+            && $wp_filesystem
+        ) {
+            $wp_filesystem->move($result['destination'], $proper_destination, true);
+            $result['destination'] = $proper_destination;
+        }
+
+        if (is_plugin_active(PWP_PLUGIN_BASENAME)) {
+            activate_plugin(PWP_PLUGIN_BASENAME);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Limpia la caché de actualización cuando el plugin es actualizado.
+     *
+     * @param object               $upgrader Instancia de WP_Upgrader.
+     * @param array<string, mixed> $options  Opciones de actualización.
+     */
+    public function purgeCacheOnUpgrade(object $upgrader, array $options): void
+    {
+        unset($upgrader);
+
+        if (($options['action'] ?? '') === 'update' && ($options['type'] ?? '') === 'plugin') {
+            delete_transient(self::TRANSIENT_KEY);
+        }
+    }
+
+    /**
+     * Agrega enlace "Buscar actualizaciones" en la fila del plugin.
+     *
+     * @param array<int, string> $links Enlaces actuales.
+     * @param string             $file  Archivo del plugin.
+     * @return array<int, string>
+     */
+    public function addCheckUpdateLink(array $links, string $file): array
+    {
+        if ($file !== PWP_PLUGIN_BASENAME || !NonceGuard::canManageOptions()) {
+            return $links;
+        }
+
+        $check_url = wp_nonce_url(
+            admin_url('plugins.php?pwp_force_update_check=1'),
+            'pwp_force_update_check'
+        );
+
+        $links[] = '<a href="' . esc_url($check_url) . '">' . esc_html__('Buscar actualizaciones', 'podcastwp') . '</a>';
+
+        return $links;
+    }
+
+    /**
+     * Procesa la comprobación manual de actualizaciones desde la lista de plugins.
+     */
+    public function handleManualUpdateCheck(): void
+    {
+        if (empty($_GET['pwp_force_update_check']) || !NonceGuard::canManageOptions()) {
+            return;
+        }
+
+        if (!NonceGuard::verifyGet('pwp_force_update_check', '_wpnonce')) {
+            return;
+        }
+
+        delete_transient(self::TRANSIENT_KEY);
+        delete_site_transient('update_plugins');
+        wp_update_plugins();
+
+        wp_safe_redirect(admin_url('plugins.php?pwp_checked=1'));
+        exit;
+    }
+
+    /**
+     * Obtiene y cachea el manifiesto JSON desde GitHub mediante wp_remote_get().
+     *
+     * @return array<string, mixed>|null
+     */
+    private function fetchRemoteManifest(): ?array
+    {
+        $cached = get_transient(self::TRANSIENT_KEY);
+        if (is_array($cached)) {
+            return $cached;
+        }
+        if ($cached === 'error') {
+            return null;
+        }
+
+        $url = (string) apply_filters('pwp_update_manifest_url', self::MANIFEST_URL);
+
+        $response = wp_remote_get(
+            $url,
+            [
+                'timeout' => 10,
+                'headers' => [
+                    'Accept'     => 'application/json',
+                    'User-Agent' => 'PodcastWP/' . PWP_VERSION . '; ' . home_url('/'),
+                ],
+            ]
+        );
+
+        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            set_transient(self::TRANSIENT_KEY, 'error', HOUR_IN_SECONDS);
+            return null;
+        }
+
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+
+        if (!is_array($data) || empty($data['version']) || empty($data['download_url'])) {
+            set_transient(self::TRANSIENT_KEY, 'error', HOUR_IN_SECONDS);
+            return null;
+        }
+
+        set_transient(self::TRANSIENT_KEY, $data, self::CACHE_TTL);
+
+        return $data;
+    }
+}

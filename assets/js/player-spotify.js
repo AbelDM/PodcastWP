@@ -1,0 +1,710 @@
+/**
+ * Motor principal ES6+ del reproductor estilo Spotify de PodcastWP.
+ *
+ * Incluye: reproducción única global, Waveform local, fallback automático de Google Drive
+ * a iframe /preview, marcas de tiempo clicables, filtros AJAX sin recarga, Drawer de
+ * Detalles/Letra, Mini-reproductor flotante (Sticky Player) y atajos de teclado.
+ *
+ * @package PodcastWP
+ */
+
+(() => {
+    'use strict';
+
+    const config = window.pwpFrontendConfig || {
+        ajaxUrl: '',
+        nonce: '',
+        stickyEnabled: true,
+        waveformEnabled: true,
+        autoplayNext: true,
+        texts: {},
+    };
+
+    const formatTime = (seconds) => {
+        if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+        const s = Math.floor(seconds);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return h > 0 ? `${pad(h)}:${pad(m)}:${pad(rem)}` : `${pad(m)}:${pad(rem)}`;
+    };
+
+    const trackAnalytics = (audioId, eventType) => {
+        if (!config.ajaxUrl || !config.nonce || !audioId) return;
+        const body = new URLSearchParams({
+            action: 'pwp_track_event',
+            nonce: config.nonce,
+            audio_id: String(audioId),
+            event_type: eventType,
+        });
+        fetch(config.ajaxUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: body.toString(),
+        }).catch(() => {});
+    };
+
+    class PodcastWPApp {
+        /** @param {HTMLElement} root */
+        constructor(root) {
+            this.root = root;
+            this.listEl = root.querySelector('[data-pwp-list]');
+            this.tracks = new Map();
+            this.trackOrder = [];
+            this.waveforms = new Map();
+            this.playedTracked = new Set();
+
+            this.audio = new Audio();
+            this.audio.preload = 'metadata';
+
+            this.activeTrackId = null;
+            this.driveAttempt = 0;
+            this.searchTimer = null;
+
+            this.state = {
+                tipo: root.dataset.tipo || '',
+                campana: root.dataset.campana || '',
+                vista: root.dataset.vista || 'grid',
+                limite: Number(root.dataset.limite || 12),
+                orden: root.dataset.orden || 'date_desc',
+                search: '',
+                paged: Number(root.dataset.paged || 1),
+                maxPages: Number(root.dataset.maxPages || 1),
+            };
+
+            // Drawer elements
+            this.drawer = root.querySelector('[data-pwp-drawer]');
+            this.drawerBackdrop = root.querySelector('[data-pwp-drawer-backdrop]');
+
+            // Sticky player elements
+            this.sticky = root.querySelector('[data-pwp-sticky]');
+
+            this.loadInitialTracks();
+            this.initWaveforms();
+            this.bindAudioEvents();
+            this.bindUiEvents();
+            this.bindKeyboardShortcuts();
+            this.handleDeepLinkHash();
+        }
+
+        loadInitialTracks() {
+            const jsonEl = this.root.querySelector('[data-pwp-tracks-json]');
+            if (!jsonEl) return;
+            try {
+                const parsed = JSON.parse(jsonEl.textContent || '[]');
+                if (Array.isArray(parsed)) {
+                    this.registerTracks(parsed, true);
+                }
+            } catch {
+                // Ignorar JSON malformado.
+            }
+        }
+
+        registerTracks(tracksArray, reset = false) {
+            if (reset) {
+                this.tracks.clear();
+                this.trackOrder = [];
+            }
+            tracksArray.forEach((track) => {
+                const id = Number(track.id);
+                if (!id) return;
+                this.tracks.set(id, track);
+                if (!this.trackOrder.includes(id)) {
+                    this.trackOrder.push(id);
+                }
+            });
+        }
+
+        initWaveforms() {
+            if (!config.waveformEnabled || typeof window.PodcastWPWaveform !== 'function') return;
+
+            this.root.querySelectorAll('[data-pwp-waveform]').forEach((canvas) => {
+                if (!(canvas instanceof HTMLCanvasElement)) return;
+                const trackId = Number(canvas.getAttribute('data-pwp-waveform'));
+                const track = this.tracks.get(trackId);
+                if (!track) return;
+
+                const wf = new window.PodcastWPWaveform(canvas, trackId, track.streamUrl, (ratio) => {
+                    if (this.activeTrackId !== trackId) {
+                        this.playTrack(trackId, null, ratio);
+                    } else if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+                        this.audio.currentTime = ratio * this.audio.duration;
+                    }
+                });
+                this.waveforms.set(trackId, wf);
+            });
+        }
+
+        bindAudioEvents() {
+            this.audio.addEventListener('timeupdate', () => this.syncProgressUI());
+            this.audio.addEventListener('loadedmetadata', () => this.syncProgressUI());
+            this.audio.addEventListener('play', () => this.syncPlayingState(true));
+            this.audio.addEventListener('pause', () => this.syncPlayingState(false));
+
+            this.audio.addEventListener('ended', () => {
+                this.syncPlayingState(false);
+                if (config.autoplayNext) {
+                    this.playAdjacent(1);
+                }
+            });
+
+            // Fallback híbrido automático para Google Drive si falla el stream directo o hay CORS.
+            this.audio.addEventListener('error', () => {
+                if (!this.activeTrackId) return;
+                const track = this.tracks.get(this.activeTrackId);
+                if (!track || track.sourceType !== 'gdrive') return;
+
+                if (this.driveAttempt === 0 && track.largeUrl && track.largeUrl !== this.audio.src) {
+                    this.driveAttempt = 1;
+                    this.audio.src = track.largeUrl;
+                    this.audio.play().catch(() => this.activateDriveIframeFallback(track));
+                    return;
+                }
+
+                this.activateDriveIframeFallback(track);
+            });
+        }
+
+        activateDriveIframeFallback(track) {
+            if (!track || !track.previewUrl) return;
+            const card = this.root.querySelector(`[data-pwp-card][data-track-id="${track.id}"]`);
+            if (!card) return;
+
+            const playerUi = card.querySelector('[data-pwp-player-ui]');
+            const fallbackBox = card.querySelector('[data-pwp-drive-fallback]');
+            if (playerUi instanceof HTMLElement) {
+                playerUi.hidden = true;
+            }
+            if (fallbackBox instanceof HTMLElement) {
+                fallbackBox.innerHTML = '';
+                const notice = document.createElement('div');
+                notice.className = 'pwp-drive-fallback__notice';
+                notice.textContent =
+                    (config.texts && config.texts.driveFallback) ||
+                    'Reproduciendo mediante vista previa segura de Google Drive.';
+
+                const iframe = document.createElement('iframe');
+                iframe.src = track.previewUrl;
+                iframe.allow = 'autoplay';
+                iframe.loading = 'lazy';
+                iframe.setAttribute('title', track.title || 'Google Drive Audio');
+
+                fallbackBox.appendChild(notice);
+                fallbackBox.appendChild(iframe);
+                fallbackBox.hidden = false;
+            }
+
+            this.syncPlayingState(false);
+        }
+
+        playTrack(trackId, seekSeconds = null, seekRatio = null) {
+            const track = this.tracks.get(trackId);
+            if (!track) return;
+
+            // Si ya está activo el mismo audio, alternar play/pausa (salvo salto explícito).
+            if (this.activeTrackId === trackId && seekSeconds === null && seekRatio === null) {
+                if (this.audio.paused) {
+                    this.audio.play().catch(() => {});
+                } else {
+                    this.audio.pause();
+                }
+                return;
+            }
+
+            // Si es Google Drive sin streamUrl pero con previewUrl, activar iframe directamente.
+            if (track.sourceType === 'gdrive' && !track.streamUrl && track.previewUrl) {
+                this.activateDriveIframeFallback(track);
+                return;
+            }
+
+            if (!track.streamUrl) return;
+
+            this.activeTrackId = trackId;
+            this.driveAttempt = 0;
+
+            const card = this.root.querySelector(`[data-pwp-card][data-track-id="${trackId}"]`);
+            const speedSel = card ? card.querySelector('[data-pwp-speed]') : null;
+            const volInput = card ? card.querySelector('[data-pwp-volume]') : null;
+
+            this.audio.src = track.streamUrl;
+            this.audio.playbackRate = speedSel instanceof HTMLSelectElement ? Number(speedSel.value || 1) : 1;
+            this.audio.volume = volInput instanceof HTMLInputElement ? Number(volInput.value || 1) : 1;
+
+            const applySeek = () => {
+                if (seekSeconds !== null && Number.isFinite(seekSeconds)) {
+                    this.audio.currentTime = Math.min(seekSeconds, this.audio.duration || seekSeconds);
+                } else if (seekRatio !== null && Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+                    this.audio.currentTime = seekRatio * this.audio.duration;
+                }
+            };
+
+            if (seekSeconds !== null || seekRatio !== null) {
+                this.audio.addEventListener('loadedmetadata', applySeek, { once: true });
+            }
+
+            this.audio.play().catch(() => {
+                if (track.sourceType === 'gdrive') {
+                    this.activateDriveIframeFallback(track);
+                }
+            });
+
+            // Mejorar Waveform con Web Audio API en segundo plano para archivos locales.
+            const wf = this.waveforms.get(trackId);
+            if (wf && track.sourceType === 'local') {
+                wf.enhanceWithRealAudio();
+            }
+
+            // Registrar reproducción en analítica una sola vez por sesión/pista.
+            if (!this.playedTracked.has(trackId)) {
+                this.playedTracked.add(trackId);
+                trackAnalytics(trackId, 'play');
+            }
+
+            this.updateStickyTrack(track);
+        }
+
+        playAdjacent(direction) {
+            if (!this.trackOrder.length || !this.activeTrackId) return;
+            const idx = this.trackOrder.indexOf(this.activeTrackId);
+            if (idx === -1) return;
+            const nextIdx = (idx + direction + this.trackOrder.length) % this.trackOrder.length;
+            this.playTrack(this.trackOrder[nextIdx]);
+        }
+
+        syncPlayingState(isPlaying) {
+            this.root.querySelectorAll('[data-pwp-card]').forEach((card) => {
+                const id = Number(card.getAttribute('data-track-id'));
+                card.classList.toggle('is-playing', isPlaying && id === this.activeTrackId);
+            });
+
+            if (this.sticky) {
+                const stickyPlay = this.sticky.querySelector('[data-pwp-sticky-play]');
+                if (stickyPlay) {
+                    stickyPlay.classList.toggle('is-playing', isPlaying);
+                }
+            }
+        }
+
+        syncProgressUI() {
+            if (!this.activeTrackId) return;
+            const current = this.audio.currentTime || 0;
+            const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
+            const ratio = duration > 0 ? current / duration : 0;
+
+            const card = this.root.querySelector(`[data-pwp-card][data-track-id="${this.activeTrackId}"]`);
+            if (card) {
+                const curEl = card.querySelector('[data-pwp-current-time]');
+                const totEl = card.querySelector('[data-pwp-total-time]');
+                const range = card.querySelector('[data-pwp-range]');
+                if (curEl) curEl.textContent = formatTime(current);
+                if (totEl && duration > 0) totEl.textContent = formatTime(duration);
+                if (range instanceof HTMLInputElement) range.value = String(ratio * 100);
+            }
+
+            const wf = this.waveforms.get(this.activeTrackId);
+            if (wf) wf.setProgress(ratio);
+
+            if (this.sticky && !this.sticky.hidden) {
+                const sCur = this.sticky.querySelector('[data-pwp-sticky-current]');
+                const sTot = this.sticky.querySelector('[data-pwp-sticky-duration]');
+                const sRange = this.sticky.querySelector('[data-pwp-sticky-range]');
+                if (sCur) sCur.textContent = formatTime(current);
+                if (sTot && duration > 0) sTot.textContent = formatTime(duration);
+                if (sRange instanceof HTMLInputElement) sRange.value = String(ratio * 100);
+            }
+        }
+
+        updateStickyTrack(track) {
+            if (!this.sticky || !config.stickyEnabled) return;
+            const cover = this.sticky.querySelector('[data-pwp-sticky-cover]');
+            const title = this.sticky.querySelector('[data-pwp-sticky-title]');
+            const author = this.sticky.querySelector('[data-pwp-sticky-author]');
+
+            if (cover instanceof HTMLImageElement) {
+                if (track.cover) {
+                    cover.src = track.cover;
+                    cover.alt = track.title || '';
+                    cover.hidden = false;
+                } else {
+                    cover.hidden = true;
+                }
+            }
+            if (title) title.textContent = track.title || '';
+            if (author) author.textContent = track.author || track.campaign || '';
+
+            this.sticky.hidden = false;
+        }
+
+        openDrawer(trackId, mode = 'details') {
+            if (!this.drawer) return;
+            const track = this.tracks.get(trackId);
+            if (!track) return;
+
+            const titleEl = this.drawer.querySelector('[data-pwp-drawer-title]');
+            const subEl = this.drawer.querySelector('[data-pwp-drawer-subtitle]');
+            const descEl = this.drawer.querySelector('[data-pwp-drawer-description]');
+            const creditsEl = this.drawer.querySelector('[data-pwp-drawer-credits]');
+            const customEl = this.drawer.querySelector('[data-pwp-drawer-custom]');
+            const lyricsEl = this.drawer.querySelector('[data-pwp-drawer-lyrics]');
+
+            if (titleEl) titleEl.textContent = track.title || '';
+            if (subEl) subEl.textContent = [track.author, track.year].filter(Boolean).join(' · ');
+            if (descEl) descEl.innerHTML = track.descriptionHtml || '';
+
+            if (creditsEl) {
+                creditsEl.innerHTML = '';
+                (track.credits || []).forEach((item) => {
+                    const wrap = document.createElement('div');
+                    const dt = document.createElement('dt');
+                    const dd = document.createElement('dd');
+                    dt.textContent = item.label;
+                    dd.textContent = item.value;
+                    wrap.append(dt, dd);
+                    creditsEl.appendChild(wrap);
+                });
+            }
+
+            if (customEl) {
+                customEl.innerHTML = '';
+                (track.customFields || []).forEach((field) => {
+                    const wrap = document.createElement('div');
+                    const dt = document.createElement('dt');
+                    const dd = document.createElement('dd');
+                    dt.textContent = field.label;
+                    if (field.type === 'url') {
+                        const a = document.createElement('a');
+                        a.href = field.value;
+                        a.target = '_blank';
+                        a.rel = 'noopener noreferrer';
+                        a.textContent = field.value;
+                        dd.appendChild(a);
+                    } else {
+                        dd.textContent = field.value;
+                    }
+                    wrap.append(dt, dd);
+                    customEl.appendChild(wrap);
+                });
+            }
+
+            if (lyricsEl) {
+                lyricsEl.innerHTML =
+                    track.lyricsHtml ||
+                    `<p>${(config.texts && config.texts.noLyrics) || 'Sin letra disponible.'}</p>`;
+            }
+
+            this.switchDrawerTab(mode);
+            this.drawer.classList.add('is-open');
+            this.drawer.setAttribute('aria-hidden', 'false');
+            if (this.drawerBackdrop) this.drawerBackdrop.hidden = false;
+        }
+
+        switchDrawerTab(mode) {
+            if (!this.drawer) return;
+            this.drawer.querySelectorAll('[data-pwp-drawer-tab]').forEach((tab) => {
+                tab.classList.toggle('is-active', tab.getAttribute('data-pwp-drawer-tab') === mode);
+            });
+            this.drawer.querySelectorAll('[data-pwp-drawer-panel]').forEach((panel) => {
+                panel.classList.toggle('is-active', panel.getAttribute('data-pwp-drawer-panel') === mode);
+            });
+        }
+
+        closeDrawer() {
+            if (!this.drawer) return;
+            this.drawer.classList.remove('is-open');
+            this.drawer.setAttribute('aria-hidden', 'true');
+            if (this.drawerBackdrop) this.drawerBackdrop.hidden = true;
+        }
+
+        async fetchFiltered(append = false) {
+            if (!config.ajaxUrl || !this.listEl) return;
+            this.listEl.classList.add('is-loading');
+
+            const body = new URLSearchParams({
+                action: 'pwp_filter_audios',
+                nonce: config.nonce,
+                tipo: this.state.tipo,
+                campana: this.state.campana,
+                search: this.state.search,
+                vista: this.state.vista,
+                limite: String(this.state.limite),
+                orden: this.state.orden,
+                paged: String(this.state.paged),
+            });
+
+            try {
+                const res = await fetch(config.ajaxUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                    body: body.toString(),
+                });
+                const json = await res.json();
+                if (!json || !json.success || !json.data) return;
+
+                if (append) {
+                    this.listEl.insertAdjacentHTML('beforeend', json.data.html || '');
+                    this.registerTracks(json.data.tracks || [], false);
+                } else {
+                    this.listEl.innerHTML = json.data.html || '';
+                    this.registerTracks(json.data.tracks || [], true);
+                }
+
+                this.state.maxPages = Number(json.data.max_pages || 1);
+                const pagBox = this.root.querySelector('[data-pwp-pagination]');
+                if (pagBox instanceof HTMLElement) {
+                    pagBox.hidden = this.state.paged >= this.state.maxPages;
+                }
+
+                this.initWaveforms();
+                this.syncPlayingState(!this.audio.paused);
+            } catch {
+                // Error de red silencioso.
+            } finally {
+                this.listEl.classList.remove('is-loading');
+            }
+        }
+
+        bindUiEvents() {
+            // Delegación de clics dentro de la instancia PodcastWP.
+            this.root.addEventListener('click', (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+
+                // Play / Pausa en tarjeta
+                const playBtn = target.closest('[data-pwp-play]');
+                if (playBtn) {
+                    this.playTrack(Number(playBtn.getAttribute('data-pwp-play')));
+                    return;
+                }
+
+                // Abrir Drawer (Detalles / Letra)
+                const drawerBtn = target.closest('[data-pwp-open-drawer]');
+                if (drawerBtn) {
+                    this.openDrawer(
+                        Number(drawerBtn.getAttribute('data-pwp-open-drawer')),
+                        drawerBtn.getAttribute('data-pwp-drawer-mode') || 'details'
+                    );
+                    return;
+                }
+
+                // Cerrar Drawer o cambiar pestaña
+                if (target.closest('[data-pwp-drawer-close], [data-pwp-drawer-backdrop]')) {
+                    this.closeDrawer();
+                    return;
+                }
+                const drawerTab = target.closest('[data-pwp-drawer-tab]');
+                if (drawerTab) {
+                    this.switchDrawerTab(drawerTab.getAttribute('data-pwp-drawer-tab') || 'details');
+                    return;
+                }
+
+                // Marca de tiempo clicable (01:30)
+                const tsBtn = target.closest('[data-pwp-seek]');
+                if (tsBtn) {
+                    const seconds = Number(tsBtn.getAttribute('data-pwp-seek') || 0);
+                    const trackId = Number(tsBtn.getAttribute('data-pwp-track-id') || this.activeTrackId);
+                    if (trackId) {
+                        if (this.activeTrackId === trackId) {
+                            this.audio.currentTime = seconds;
+                            this.audio.play().catch(() => {});
+                        } else {
+                            this.playTrack(trackId, seconds);
+                        }
+                    }
+                    return;
+                }
+
+                // Compartir (tarjeta o sticky)
+                const shareBtn = target.closest('[data-pwp-share-trigger]');
+                if (shareBtn instanceof HTMLElement && window.PodcastWPShare) {
+                    const track = this.tracks.get(Number(shareBtn.getAttribute('data-pwp-share-trigger')));
+                    if (track) {
+                        window.PodcastWPShare.open(shareBtn, track, config, (id) =>
+                            trackAnalytics(id, 'share')
+                        );
+                    }
+                    return;
+                }
+
+                // Descarga externa Google Drive (registrar analítica)
+                const dlLink = target.closest('[data-pwp-download]');
+                if (dlLink) {
+                    const dlId = Number(dlLink.getAttribute('data-pwp-download'));
+                    const track = this.tracks.get(dlId);
+                    if (track && track.isExternalDrive) {
+                        trackAnalytics(dlId, 'download');
+                    }
+                    return;
+                }
+
+                // Silenciar
+                const muteBtn = target.closest('[data-pwp-mute]');
+                if (muteBtn) {
+                    this.audio.muted = !this.audio.muted;
+                    this.root.querySelectorAll('[data-pwp-mute]').forEach((b) => {
+                        b.classList.toggle('is-muted', this.audio.muted);
+                    });
+                    return;
+                }
+
+                // Filtro por tipo
+                const typeBtn = target.closest('[data-pwp-filter-type]');
+                if (typeBtn) {
+                    this.state.tipo = typeBtn.getAttribute('data-pwp-filter-type') || '';
+                    this.state.paged = 1;
+                    this.root.querySelectorAll('[data-pwp-filter-type]').forEach((b) => {
+                        b.classList.toggle('is-active', b === typeBtn);
+                    });
+                    this.fetchFiltered(false);
+                    return;
+                }
+
+                // Cambiar vista (Grid / List / Compact)
+                const viewBtn = target.closest('[data-pwp-set-view]');
+                if (viewBtn && this.listEl) {
+                    const view = viewBtn.getAttribute('data-pwp-set-view') || 'grid';
+                    this.state.vista = view;
+                    this.listEl.classList.remove('pwp-view-grid', 'pwp-view-list', 'pwp-view-compact');
+                    this.listEl.classList.add(`pwp-view-${view}`);
+                    this.root.querySelectorAll('[data-pwp-set-view]').forEach((b) => {
+                        b.classList.toggle('is-active', b === viewBtn);
+                    });
+                    window.requestAnimationFrame(() => {
+                        this.waveforms.forEach((wf) => wf.draw());
+                    });
+                    return;
+                }
+
+                // Cargar más
+                if (target.closest('[data-pwp-load-more]')) {
+                    this.state.paged += 1;
+                    this.fetchFiltered(true);
+                    return;
+                }
+
+                // Controles Sticky Player
+                if (target.closest('[data-pwp-sticky-play]') && this.activeTrackId) {
+                    this.playTrack(this.activeTrackId);
+                } else if (target.closest('[data-pwp-sticky-prev]')) {
+                    this.playAdjacent(-1);
+                } else if (target.closest('[data-pwp-sticky-next]')) {
+                    this.playAdjacent(1);
+                } else if (target.closest('[data-pwp-sticky-lyrics]') && this.activeTrackId) {
+                    this.openDrawer(this.activeTrackId, 'lyrics');
+                } else if (target.closest('[data-pwp-sticky-share]') && this.activeTrackId && window.PodcastWPShare) {
+                    const btn = target.closest('[data-pwp-sticky-share]');
+                    const track = this.tracks.get(this.activeTrackId);
+                    if (btn instanceof HTMLElement && track) {
+                        window.PodcastWPShare.open(btn, track, config, (id) =>
+                            trackAnalytics(id, 'share')
+                        );
+                    }
+                } else if (target.closest('[data-pwp-sticky-close]') && this.sticky) {
+                    this.audio.pause();
+                    this.sticky.hidden = true;
+                }
+            });
+
+            // Inputs: velocidad, volumen, rango de progreso, campaña y buscador.
+            this.root.addEventListener('change', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLElement)) return;
+
+                if (target.matches('[data-pwp-speed]') && target instanceof HTMLSelectElement) {
+                    const rate = Number(target.value || 1);
+                    this.audio.playbackRate = rate;
+                    return;
+                }
+
+                if (target.matches('[data-pwp-filter-campaign]') && target instanceof HTMLSelectElement) {
+                    this.state.campana = target.value;
+                    this.state.paged = 1;
+                    this.fetchFiltered(false);
+                }
+            });
+
+            this.root.addEventListener('input', (event) => {
+                const target = event.target;
+                if (!(target instanceof HTMLInputElement)) return;
+
+                if (target.matches('[data-pwp-volume]')) {
+                    this.audio.volume = Number(target.value || 1);
+                    this.audio.muted = this.audio.volume === 0;
+                    return;
+                }
+
+                if (target.matches('[data-pwp-range], [data-pwp-sticky-range]')) {
+                    if (Number.isFinite(this.audio.duration) && this.audio.duration > 0) {
+                        this.audio.currentTime = (Number(target.value) / 100) * this.audio.duration;
+                    }
+                    return;
+                }
+
+                if (target.matches('[data-pwp-search]')) {
+                    window.clearTimeout(this.searchTimer);
+                    this.searchTimer = window.setTimeout(() => {
+                        this.state.search = target.value.trim();
+                        this.state.paged = 1;
+                        this.fetchFiltered(false);
+                    }, 300);
+                }
+            });
+        }
+
+        bindKeyboardShortcuts() {
+            document.addEventListener('keydown', (event) => {
+                if (!this.activeTrackId) return;
+                const active = document.activeElement;
+                if (
+                    active &&
+                    (active.tagName === 'INPUT' ||
+                        active.tagName === 'TEXTAREA' ||
+                        active.tagName === 'SELECT' ||
+                        active.isContentEditable)
+                ) {
+                    return;
+                }
+
+                if (event.code === 'Space') {
+                    event.preventDefault();
+                    this.playTrack(this.activeTrackId);
+                } else if (event.code === 'ArrowRight') {
+                    event.preventDefault();
+                    this.audio.currentTime = Math.min(
+                        this.audio.duration || this.audio.currentTime + 10,
+                        this.audio.currentTime + 10
+                    );
+                } else if (event.code === 'ArrowLeft') {
+                    event.preventDefault();
+                    this.audio.currentTime = Math.max(0, this.audio.currentTime - 10);
+                } else if (event.key === 'Escape') {
+                    this.closeDrawer();
+                }
+            });
+        }
+
+        handleDeepLinkHash() {
+            const hash = window.location.hash || '';
+            const match = hash.match(/^#pwp-audio-(\d+)$/);
+            if (!match) return;
+
+            const card = this.root.querySelector(hash);
+            if (card instanceof HTMLElement) {
+                card.classList.add('is-highlighted');
+                window.setTimeout(() => {
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 200);
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('[data-pwp-app]').forEach((el) => {
+            if (el instanceof HTMLElement) {
+                new PodcastWPApp(el);
+            }
+        });
+    });
+})();

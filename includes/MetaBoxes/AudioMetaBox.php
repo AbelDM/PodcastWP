@@ -1,0 +1,706 @@
+<?php
+/**
+ * Metabox principal con pestañas para el CPT pwp_audio.
+ *
+ * Gestiona las 4 pestañas:
+ * 1. Archivo y Reproducción (Local Media Library + Google Drive)
+ * 2. Detalles del Audio (créditos, descripción con marcas de tiempo, episodio)
+ * 3. Letra / Transcripción (estilo Spotify Lyrics)
+ * 4. Campos Personalizados Dinámicos
+ *
+ * @package PodcastWP\MetaBoxes
+ */
+
+declare(strict_types=1);
+
+namespace PodcastWP\MetaBoxes;
+
+use PodcastWP\Core\Loader;
+use PodcastWP\Core\Plugin;
+use PodcastWP\PostTypes\AudioPostType;
+use PodcastWP\Security\DriveHelper;
+use PodcastWP\Security\MimeGuard;
+use PodcastWP\Security\NonceGuard;
+use PodcastWP\Security\Validator;
+
+defined('ABSPATH') || exit;
+
+/**
+ * Registra, renderiza y guarda de forma segura los metadatos de cada audio.
+ */
+final class AudioMetaBox
+{
+    private const METABOX_ID = 'pwp_audio_details_metabox';
+
+    /**
+     * Registra los hooks del metabox y los assets condicionales de administración.
+     */
+    public function register(Loader $loader): void
+    {
+        $loader->addAction('add_meta_boxes', $this, 'addMetaBoxes', 10, 0);
+        $loader->addAction('save_post_' . AudioPostType::POST_TYPE, $this, 'saveMetaBox', 10, 2);
+        $loader->addAction('admin_enqueue_scripts', $this, 'enqueueAdminAssets', 10, 1);
+        $loader->addAction('admin_notices', $this, 'renderAdminValidationNotices', 10, 0);
+    }
+
+    /**
+     * Registra el metabox en la pantalla de edición de pwp_audio.
+     */
+    public function addMetaBoxes(): void
+    {
+        add_meta_box(
+            self::METABOX_ID,
+            __('Configuración y Detalles del Audio — PodcastWP', 'podcastwp'),
+            [$this, 'renderMetaBox'],
+            AudioPostType::POST_TYPE,
+            'normal',
+            'high'
+        );
+    }
+
+    /**
+     * Carga CSS/JS de administración únicamente en pantallas de PodcastWP.
+     */
+    public function enqueueAdminAssets(string $hook_suffix): void
+    {
+        $screen = get_current_screen();
+        if ($screen === null) {
+            return;
+        }
+
+        $is_audio_screen = $screen->post_type === AudioPostType::POST_TYPE;
+        $is_pwp_page     = str_contains($hook_suffix, 'pwp-');
+
+        if (!$is_audio_screen && !$is_pwp_page) {
+            return;
+        }
+
+        if ($is_audio_screen && in_array($hook_suffix, ['post.php', 'post-new.php'], true)) {
+            wp_enqueue_media();
+        }
+
+        wp_enqueue_style(
+            'pwp-admin',
+            PWP_PLUGIN_URL . 'assets/css/admin.css',
+            [],
+            PWP_VERSION
+        );
+
+        wp_enqueue_script(
+            'pwp-admin',
+            PWP_PLUGIN_URL . 'assets/js/admin.js',
+            [],
+            PWP_VERSION,
+            true
+        );
+
+        wp_localize_script(
+            'pwp-admin',
+            'pwpAdminConfig',
+            [
+                'allowedFormats' => MimeGuard::getAllowedExtensions(),
+                'i18n'           => [
+                    'mediaTitle'        => __('Seleccionar o subir archivo de audio', 'podcastwp'),
+                    'mediaButton'       => __('Usar este audio', 'podcastwp'),
+                    'invalidExt'        => __('Formato no permitido. Formatos válidos:', 'podcastwp'),
+                    'driveValid'        => __('Enlace válido de Google Drive. ID detectado:', 'podcastwp'),
+                    'driveInvalid'      => __('Enlace no válido. Pega una URL pública de drive.google.com o docs.google.com.', 'podcastwp'),
+                    'detectingDuration' => __('Detectando duración...', 'podcastwp'),
+                    'confirmDeleteRow'  => __('¿Eliminar este campo personalizado?', 'podcastwp'),
+                    'fieldLabel'        => __('Etiqueta del campo', 'podcastwp'),
+                    'fieldKey'          => __('Clave interna (slug)', 'podcastwp'),
+                    'fieldPlaceholder'  => __('Placeholder opcional', 'podcastwp'),
+                    'showInPlayer'      => __('Mostrar en reproductor', 'podcastwp'),
+                    'requiredField'     => __('Obligatorio', 'podcastwp'),
+                ],
+                'fieldTypes'     => CustomFieldsManager::getSupportedTypes(),
+            ]
+        );
+    }
+
+    /**
+     * Renderiza las 4 pestañas del metabox.
+     */
+    public function renderMetaBox(\WP_Post $post): void
+    {
+        NonceGuard::field(NonceGuard::ACTION_METABOX, '_pwp_nonce');
+
+        $meta           = self::getAudioMeta($post->ID);
+        $allowed_labels = strtoupper(implode(', ', MimeGuard::getAllowedExtensions()));
+        ?>
+        <div class="pwp-metabox" data-pwp-tabs>
+            <nav class="pwp-tabs-nav" role="tablist" aria-label="<?php esc_attr_e('Secciones del audio', 'podcastwp'); ?>">
+                <button type="button" class="pwp-tab-btn is-active" role="tab" aria-selected="true" data-pwp-tab="source">
+                    <span class="dashicons dashicons-format-audio" aria-hidden="true"></span>
+                    <?php esc_html_e('Archivo y Reproducción', 'podcastwp'); ?>
+                </button>
+                <button type="button" class="pwp-tab-btn" role="tab" aria-selected="false" data-pwp-tab="details">
+                    <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+                    <?php esc_html_e('Detalles del Audio', 'podcastwp'); ?>
+                </button>
+                <button type="button" class="pwp-tab-btn" role="tab" aria-selected="false" data-pwp-tab="lyrics">
+                    <span class="dashicons dashicons-editor-alignleft" aria-hidden="true"></span>
+                    <?php esc_html_e('Letra / Transcripción', 'podcastwp'); ?>
+                </button>
+                <button type="button" class="pwp-tab-btn" role="tab" aria-selected="false" data-pwp-tab="custom">
+                    <span class="dashicons dashicons-forms" aria-hidden="true"></span>
+                    <?php esc_html_e('Campos Personalizados', 'podcastwp'); ?>
+                </button>
+            </nav>
+
+            <!-- PESTANA 1: ARCHIVO Y REPRODUCCIÓN -->
+            <section class="pwp-tab-panel is-active" role="tabpanel" data-pwp-panel="source">
+                <div class="pwp-source-selector">
+                    <label class="pwp-source-card<?php echo $meta['source_type'] === 'local' ? ' is-selected' : ''; ?>">
+                        <input
+                            type="radio"
+                            name="pwp_source_type"
+                            value="local"
+                            <?php checked($meta['source_type'], 'local'); ?>
+                            data-pwp-source-radio
+                        />
+                        <span class="pwp-source-card__icon dashicons dashicons-admin-media" aria-hidden="true"></span>
+                        <span class="pwp-source-card__body">
+                            <strong><?php esc_html_e('Archivo Local (Biblioteca de Medios)', 'podcastwp'); ?></strong>
+                            <small><?php echo esc_html(sprintf(__('Formatos: %s', 'podcastwp'), $allowed_labels)); ?></small>
+                        </span>
+                    </label>
+
+                    <label class="pwp-source-card<?php echo $meta['source_type'] === 'gdrive' ? ' is-selected' : ''; ?>">
+                        <input
+                            type="radio"
+                            name="pwp_source_type"
+                            value="gdrive"
+                            <?php checked($meta['source_type'], 'gdrive'); ?>
+                            data-pwp-source-radio
+                        />
+                        <span class="pwp-source-card__icon dashicons dashicons-cloud" aria-hidden="true"></span>
+                        <span class="pwp-source-card__body">
+                            <strong><?php esc_html_e('Enlace público de Google Drive', 'podcastwp'); ?></strong>
+                            <small><?php esc_html_e('Stream directo con fallback automático a reproductor embebido.', 'podcastwp'); ?></small>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- PANEL LOCAL -->
+                <div class="pwp-source-panel<?php echo $meta['source_type'] === 'local' ? ' is-visible' : ''; ?>" data-pwp-source-panel="local">
+                    <div class="pwp-media-box">
+                        <input type="hidden" id="pwp_attachment_id" name="pwp_attachment_id" value="<?php echo esc_attr((string) $meta['attachment_id']); ?>" />
+
+                        <div class="pwp-media-box__controls">
+                            <button type="button" class="button button-primary pwp-btn-accent" id="pwp_select_media_btn">
+                                <span class="dashicons dashicons-upload" aria-hidden="true"></span>
+                                <?php esc_html_e('Seleccionar / Subir Audio', 'podcastwp'); ?>
+                            </button>
+                            <button
+                                type="button"
+                                class="button button-link-delete"
+                                id="pwp_remove_media_btn"
+                                <?php echo $meta['attachment_id'] <= 0 ? 'style="display:none;"' : ''; ?>
+                            >
+                                <?php esc_html_e('Quitar archivo', 'podcastwp'); ?>
+                            </button>
+                        </div>
+
+                        <div class="pwp-media-preview" id="pwp_media_preview" <?php echo $meta['local_url'] === '' ? 'style="display:none;"' : ''; ?>>
+                            <div class="pwp-media-preview__meta">
+                                <strong id="pwp_media_filename">
+                                    <?php echo esc_html($meta['local_filename'] !== '' ? $meta['local_filename'] : basename($meta['local_url'])); ?>
+                                </strong>
+                                <code id="pwp_media_url"><?php echo esc_html($meta['local_url']); ?></code>
+                            </div>
+                            <audio id="pwp_admin_audio_preview" controls preload="metadata" src="<?php echo esc_url($meta['local_url']); ?>"></audio>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL GOOGLE DRIVE -->
+                <div class="pwp-source-panel<?php echo $meta['source_type'] === 'gdrive' ? ' is-visible' : ''; ?>" data-pwp-source-panel="gdrive">
+                    <div class="pwp-info-banner">
+                        <span class="dashicons dashicons-info" aria-hidden="true"></span>
+                        <div>
+                            <strong><?php esc_html_e('Requisito de permisos en Google Drive:', 'podcastwp'); ?></strong>
+                            <?php esc_html_e('Asegúrate de compartir el archivo como "Cualquier persona con el enlace" con rol de Lector. Formatos de URL aceptados: /file/d/{ID}/view, /open?id={ID}, /uc?id={ID} o /uc?export=download&id={ID}.', 'podcastwp'); ?>
+                        </div>
+                    </div>
+
+                    <div class="pwp-field pwp-field--full">
+                        <label for="pwp_gdrive_url" class="pwp-label">
+                            <?php esc_html_e('Enlace público de Google Drive', 'podcastwp'); ?>
+                        </label>
+                        <input
+                            type="url"
+                            id="pwp_gdrive_url"
+                            name="pwp_gdrive_url"
+                            value="<?php echo esc_attr($meta['gdrive_url']); ?>"
+                            class="pwp-input"
+                            placeholder="https://drive.google.com/file/d/1A2B3C4D5E6F.../view?usp=sharing"
+                        />
+                        <div class="pwp-drive-feedback" id="pwp_drive_feedback" aria-live="polite">
+                            <?php if ($meta['gdrive_file_id'] !== '') : ?>
+                                <span class="pwp-badge pwp-badge--success">
+                                    <?php
+                                    echo esc_html(
+                                        sprintf(
+                                            /* translators: %s: Google Drive File ID */
+                                            __('ID detectado: %s', 'podcastwp'),
+                                            $meta['gdrive_file_id']
+                                        )
+                                    );
+                                    ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="pwp-field pwp-field--full">
+                        <label class="pwp-checkbox-label">
+                            <input
+                                type="checkbox"
+                                name="pwp_gdrive_large"
+                                value="1"
+                                <?php checked($meta['gdrive_large'], true); ?>
+                            />
+                            <span>
+                                <?php esc_html_e('Archivo grande (>100 MB): usar URL con confirmación directa (confirm=t).', 'podcastwp'); ?>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- METADATOS TÉCNICOS Y DESCARGA -->
+                <div class="pwp-divider"></div>
+                <div class="pwp-grid-fields pwp-grid-fields--4">
+                    <div class="pwp-field">
+                        <label for="pwp_duration" class="pwp-label"><?php esc_html_e('Duración (MM:SS o HH:MM:SS)', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_duration"
+                            name="pwp_duration"
+                            value="<?php echo esc_attr($meta['duration']); ?>"
+                            class="pwp-input"
+                            placeholder="04:35"
+                        />
+                        <small class="pwp-hint" id="pwp_duration_hint"><?php esc_html_e('Se detecta automáticamente en archivos locales.', 'podcastwp'); ?></small>
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_format" class="pwp-label"><?php esc_html_e('Formato', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_format"
+                            name="pwp_format"
+                            value="<?php echo esc_attr($meta['format']); ?>"
+                            class="pwp-input"
+                            placeholder="MP3"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_file_size" class="pwp-label"><?php esc_html_e('Tamaño del archivo', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_file_size"
+                            name="pwp_file_size"
+                            value="<?php echo esc_attr($meta['file_size']); ?>"
+                            class="pwp-input"
+                            placeholder="8.4 MB"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_download_mode" class="pwp-label"><?php esc_html_e('Control de descarga', 'podcastwp'); ?></label>
+                        <select id="pwp_download_mode" name="pwp_download_mode" class="pwp-input">
+                            <option value="inherit" <?php selected($meta['download_mode'], 'inherit'); ?>>
+                                <?php esc_html_e('Heredar ajuste global', 'podcastwp'); ?>
+                            </option>
+                            <option value="allow" <?php selected($meta['download_mode'], 'allow'); ?>>
+                                <?php esc_html_e('Permitir descarga', 'podcastwp'); ?>
+                            </option>
+                            <option value="block" <?php selected($meta['download_mode'], 'block'); ?>>
+                                <?php esc_html_e('Bloquear descarga', 'podcastwp'); ?>
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PESTANA 2: DETALLES DEL AUDIO -->
+            <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="details">
+                <div class="pwp-grid-fields">
+                    <div class="pwp-field">
+                        <label for="pwp_track_name" class="pwp-label"><?php esc_html_e('Nombre de audio / canción', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_track_name"
+                            name="pwp_track_name"
+                            value="<?php echo esc_attr($meta['track_name']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e('Opcional: si se deja vacío, se usa el título de la entrada', 'podcastwp'); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_author" class="pwp-label"><?php esc_html_e('Autor / Intérprete', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_author"
+                            name="pwp_author"
+                            value="<?php echo esc_attr($meta['author']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e('Ej. Abel Daza', 'podcastwp'); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_release_year" class="pwp-label"><?php esc_html_e('Año de lanzamiento', 'podcastwp'); ?></label>
+                        <input
+                            type="number"
+                            id="pwp_release_year"
+                            name="pwp_release_year"
+                            min="1900"
+                            max="2100"
+                            value="<?php echo esc_attr($meta['release_year']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php echo esc_attr(gmdate('Y')); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_campaign_name" class="pwp-label"><?php esc_html_e('Proyecto o Campaña', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_campaign_name"
+                            name="pwp_campaign_name"
+                            value="<?php echo esc_attr($meta['campaign_name']); ?>"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e('Ej. Temporada 2026 / Campaña Institucional', 'podcastwp'); ?>"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_music_production" class="pwp-label"><?php esc_html_e('Producción Musical', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_music_production"
+                            name="pwp_music_production"
+                            value="<?php echo esc_attr($meta['music_production']); ?>"
+                            class="pwp-input"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_music_realization" class="pwp-label"><?php esc_html_e('Realización Musical', 'podcastwp'); ?></label>
+                        <input
+                            type="text"
+                            id="pwp_music_realization"
+                            name="pwp_music_realization"
+                            value="<?php echo esc_attr($meta['music_realization']); ?>"
+                            class="pwp-input"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_season" class="pwp-label"><?php esc_html_e('Temporada (opcional)', 'podcastwp'); ?></label>
+                        <input
+                            type="number"
+                            id="pwp_season"
+                            name="pwp_season"
+                            min="1"
+                            max="999"
+                            value="<?php echo esc_attr($meta['season']); ?>"
+                            class="pwp-input"
+                            placeholder="1"
+                        />
+                    </div>
+
+                    <div class="pwp-field">
+                        <label for="pwp_episode" class="pwp-label"><?php esc_html_e('Episodio (opcional)', 'podcastwp'); ?></label>
+                        <input
+                            type="number"
+                            id="pwp_episode"
+                            name="pwp_episode"
+                            min="1"
+                            max="9999"
+                            value="<?php echo esc_attr($meta['episode']); ?>"
+                            class="pwp-input"
+                            placeholder="1"
+                        />
+                    </div>
+
+                    <div class="pwp-field pwp-field--full">
+                        <label for="pwp_description" class="pwp-label">
+                            <?php esc_html_e('Descripción y marcas de tiempo', 'podcastwp'); ?>
+                        </label>
+                        <textarea
+                            id="pwp_description"
+                            name="pwp_description"
+                            rows="5"
+                            class="pwp-input"
+                            placeholder="<?php esc_attr_e("Describe el audio o episodio.\nPuedes incluir capítulos clicables:\n00:00 Introducción\n01:30 Tema principal\n05:45 Conclusiones", 'podcastwp'); ?>"
+                        ><?php echo esc_textarea($meta['description']); ?></textarea>
+                        <small class="pwp-hint">
+                            <?php esc_html_e('Las marcas de tiempo con formato MM:SS o HH:MM:SS (ej. 01:30 Introducción) se volverán clicables en el reproductor para saltar a ese segundo exacto.', 'podcastwp'); ?>
+                        </small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PESTANA 3: LETRA / TRANSCRIPCIÓN -->
+            <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="lyrics">
+                <p class="pwp-hint pwp-mb-12">
+                    <?php esc_html_e('Agrega aquí la letra de la canción o la transcripción del podcast. Se mostrará en el panel deslizable estilo Spotify Lyrics.', 'podcastwp'); ?>
+                </p>
+                <?php
+                wp_editor(
+                    $meta['lyrics'],
+                    'pwp_lyrics_editor',
+                    [
+                        'textarea_name' => 'pwp_lyrics',
+                        'textarea_rows' => 12,
+                        'media_buttons' => false,
+                        'teeny'         => true,
+                        'quicktags'     => true,
+                    ]
+                );
+                ?>
+            </section>
+
+            <!-- PESTANA 4: CAMPOS PERSONALIZADOS DINÁMICOS -->
+            <section class="pwp-tab-panel" role="tabpanel" data-pwp-panel="custom">
+                <?php CustomFieldsManager::renderMetaboxFields($post->ID); ?>
+            </section>
+        </div>
+        <?php
+    }
+
+    /**
+     * Valida, sanitiza y guarda los metadatos del metabox al guardar un pwp_audio.
+     */
+    public function saveMetaBox(int $post_id, \WP_Post $post): void
+    {
+        if ($post->post_type !== AudioPostType::POST_TYPE) {
+            return;
+        }
+
+        if (NonceGuard::shouldSkipSave($post_id)) {
+            return;
+        }
+
+        if (!NonceGuard::verifyPost(NonceGuard::ACTION_METABOX, '_pwp_nonce')) {
+            return;
+        }
+
+        if (!NonceGuard::canEditAudio($post_id)) {
+            return;
+        }
+
+        $errors = [];
+
+        // 1. Fuente de audio (Local vs Google Drive).
+        $source_type = Validator::inList(
+            isset($_POST['pwp_source_type']) ? wp_unslash($_POST['pwp_source_type']) : 'local',
+            ['local', 'gdrive'],
+            'local'
+        );
+        update_post_meta($post_id, '_pwp_source_type', $source_type);
+
+        $attachment_id = isset($_POST['pwp_attachment_id']) ? absint($_POST['pwp_attachment_id']) : 0;
+        $format        = Validator::text(isset($_POST['pwp_format']) ? wp_unslash($_POST['pwp_format']) : '', 20);
+        $file_size     = Validator::text(isset($_POST['pwp_file_size']) ? wp_unslash($_POST['pwp_file_size']) : '', 40);
+
+        if ($source_type === 'local') {
+            if ($attachment_id > 0) {
+                $validation = MimeGuard::validateAttachment($attachment_id);
+                if ($validation['valid']) {
+                    update_post_meta($post_id, '_pwp_attachment_id', $attachment_id);
+                    if ($format === '') {
+                        $format = strtoupper($validation['ext']);
+                    }
+                    if ($file_size === '' && $validation['size'] > 0) {
+                        $file_size = (string) size_format($validation['size'], 1);
+                    }
+                } else {
+                    $errors[] = $validation['error'];
+                    delete_post_meta($post_id, '_pwp_attachment_id');
+                }
+            } else {
+                delete_post_meta($post_id, '_pwp_attachment_id');
+            }
+        } else {
+            // Mantener attachment_id limpio si se cambió a Google Drive.
+            if ($attachment_id > 0) {
+                update_post_meta($post_id, '_pwp_attachment_id', $attachment_id);
+            }
+        }
+
+        // Google Drive URL & ID.
+        $raw_gdrive_url = isset($_POST['pwp_gdrive_url'])
+            ? trim((string) wp_unslash($_POST['pwp_gdrive_url']))
+            : '';
+        $gdrive_large = Validator::bool($_POST['pwp_gdrive_large'] ?? false);
+        update_post_meta($post_id, '_pwp_gdrive_large', $gdrive_large ? '1' : '0');
+
+        if ($source_type === 'gdrive' && $raw_gdrive_url !== '') {
+            $parsed_drive = DriveHelper::parse($raw_gdrive_url);
+            if ($parsed_drive['valid']) {
+                update_post_meta($post_id, '_pwp_gdrive_url', Validator::url($raw_gdrive_url));
+                update_post_meta($post_id, '_pwp_gdrive_file_id', $parsed_drive['file_id']);
+            } else {
+                $errors[] = $parsed_drive['error'];
+                update_post_meta($post_id, '_pwp_gdrive_url', Validator::url($raw_gdrive_url));
+                delete_post_meta($post_id, '_pwp_gdrive_file_id');
+            }
+        } elseif ($raw_gdrive_url === '') {
+            delete_post_meta($post_id, '_pwp_gdrive_url');
+            delete_post_meta($post_id, '_pwp_gdrive_file_id');
+        }
+
+        // Metadatos técnicos y control de descarga.
+        $duration = Validator::duration(isset($_POST['pwp_duration']) ? wp_unslash($_POST['pwp_duration']) : '');
+        $download = Validator::inList(
+            isset($_POST['pwp_download_mode']) ? wp_unslash($_POST['pwp_download_mode']) : 'inherit',
+            ['inherit', 'allow', 'block'],
+            'inherit'
+        );
+
+        update_post_meta($post_id, '_pwp_duration', $duration);
+        update_post_meta($post_id, '_pwp_format', strtoupper($format));
+        update_post_meta($post_id, '_pwp_file_size', $file_size);
+        update_post_meta($post_id, '_pwp_download_mode', $download);
+
+        // 2. Detalles del Audio.
+        update_post_meta($post_id, '_pwp_track_name', Validator::text(isset($_POST['pwp_track_name']) ? wp_unslash($_POST['pwp_track_name']) : '', 200));
+        update_post_meta($post_id, '_pwp_description', Validator::textarea(isset($_POST['pwp_description']) ? wp_unslash($_POST['pwp_description']) : '', 15000));
+        update_post_meta($post_id, '_pwp_release_year', Validator::year(isset($_POST['pwp_release_year']) ? wp_unslash($_POST['pwp_release_year']) : ''));
+        update_post_meta($post_id, '_pwp_author', Validator::text(isset($_POST['pwp_author']) ? wp_unslash($_POST['pwp_author']) : '', 160));
+        update_post_meta($post_id, '_pwp_music_production', Validator::text(isset($_POST['pwp_music_production']) ? wp_unslash($_POST['pwp_music_production']) : '', 160));
+        update_post_meta($post_id, '_pwp_music_realization', Validator::text(isset($_POST['pwp_music_realization']) ? wp_unslash($_POST['pwp_music_realization']) : '', 160));
+        update_post_meta($post_id, '_pwp_campaign_name', Validator::text(isset($_POST['pwp_campaign_name']) ? wp_unslash($_POST['pwp_campaign_name']) : '', 160));
+
+        $season  = isset($_POST['pwp_season']) && trim((string) $_POST['pwp_season']) !== ''
+            ? (string) Validator::intRange(wp_unslash($_POST['pwp_season']), 1, 999, 1)
+            : '';
+        $episode = isset($_POST['pwp_episode']) && trim((string) $_POST['pwp_episode']) !== ''
+            ? (string) Validator::intRange(wp_unslash($_POST['pwp_episode']), 1, 9999, 1)
+            : '';
+
+        update_post_meta($post_id, '_pwp_season', $season);
+        update_post_meta($post_id, '_pwp_episode', $episode);
+
+        // 3. Letra / Transcripción.
+        $lyrics = Validator::richText(isset($_POST['pwp_lyrics']) ? wp_unslash($_POST['pwp_lyrics']) : '');
+        update_post_meta($post_id, '_pwp_lyrics', $lyrics);
+
+        // 4. Campos Personalizados Dinámicos.
+        $raw_custom = isset($_POST['pwp_custom']) && is_array($_POST['pwp_custom'])
+            ? wp_unslash($_POST['pwp_custom'])
+            : [];
+        CustomFieldsManager::saveAudioCustomValues($post_id, $raw_custom);
+
+        // Guardar avisos de validación para mostrarlos tras el redirect de WordPress.
+        if ($errors !== []) {
+            set_transient('pwp_metabox_errors_' . get_current_user_id(), $errors, 60);
+        }
+    }
+
+    /**
+     * Muestra errores de validación de archivo o Google Drive tras guardar el post.
+     */
+    public function renderAdminValidationNotices(): void
+    {
+        $key    = 'pwp_metabox_errors_' . get_current_user_id();
+        $errors = get_transient($key);
+
+        if (!is_array($errors) || $errors === []) {
+            return;
+        }
+
+        delete_transient($key);
+
+        echo '<div class="notice notice-error is-dismissible">';
+        echo '<p><strong>' . esc_html__('PodcastWP — Aviso de validación:', 'podcastwp') . '</strong></p>';
+        echo '<ul style="list-style:disc;margin-left:20px;">';
+        foreach ($errors as $error) {
+            echo '<li>' . esc_html((string) $error) . '</li>';
+        }
+        echo '</ul></div>';
+    }
+
+    /**
+     * Devuelve todos los metadatos normalizados de un audio (fuente única de verdad para Admin, Frontend, SEO y RSS).
+     *
+     * @return array<string, mixed>
+     */
+    public static function getAudioMeta(int $post_id): array
+    {
+        $source_type = (string) get_post_meta($post_id, '_pwp_source_type', true);
+        if (!in_array($source_type, ['local', 'gdrive'], true)) {
+            $source_type = 'local';
+        }
+
+        $attachment_id  = (int) get_post_meta($post_id, '_pwp_attachment_id', true);
+        $local_url      = $attachment_id > 0 ? (string) wp_get_attachment_url($attachment_id) : '';
+        $attached_file  = $attachment_id > 0 ? (string) get_attached_file($attachment_id) : '';
+        $local_filename = $attached_file !== '' ? basename($attached_file) : '';
+
+        $gdrive_url     = (string) get_post_meta($post_id, '_pwp_gdrive_url', true);
+        $gdrive_file_id = (string) get_post_meta($post_id, '_pwp_gdrive_file_id', true);
+        $gdrive_large   = get_post_meta($post_id, '_pwp_gdrive_large', true) === '1';
+        $drive_urls     = $gdrive_file_id !== '' ? DriveHelper::buildUrlsFromFileId($gdrive_file_id) : [
+            'valid'          => false,
+            'file_id'        => '',
+            'stream_url'     => '',
+            'large_file_url' => '',
+            'preview_url'    => '',
+        ];
+
+        $download_mode = (string) get_post_meta($post_id, '_pwp_download_mode', true);
+        if (!in_array($download_mode, ['inherit', 'allow', 'block'], true)) {
+            $download_mode = 'inherit';
+        }
+
+        $settings        = Plugin::getSettings();
+        $global_download = !empty($settings['player']['allow_download']);
+        $can_download    = match ($download_mode) {
+            'allow' => true,
+            'block' => false,
+            default => $global_download,
+        };
+
+        $stream_url = $source_type === 'local'
+            ? $local_url
+            : ($gdrive_large ? $drive_urls['large_file_url'] : $drive_urls['stream_url']);
+
+        return [
+            'post_id'           => $post_id,
+            'source_type'       => $source_type,
+            'attachment_id'     => $attachment_id,
+            'local_url'         => $local_url,
+            'local_filename'    => $local_filename,
+            'gdrive_url'        => $gdrive_url,
+            'gdrive_file_id'    => $gdrive_file_id,
+            'gdrive_large'      => $gdrive_large,
+            'drive_stream_url'  => $drive_urls['stream_url'],
+            'drive_large_url'   => $drive_urls['large_file_url'],
+            'drive_preview_url' => $drive_urls['preview_url'],
+            'stream_url'        => $stream_url,
+            'duration'          => (string) get_post_meta($post_id, '_pwp_duration', true),
+            'format'            => (string) get_post_meta($post_id, '_pwp_format', true),
+            'file_size'         => (string) get_post_meta($post_id, '_pwp_file_size', true),
+            'download_mode'     => $download_mode,
+            'can_download'      => $can_download,
+            'track_name'        => (string) get_post_meta($post_id, '_pwp_track_name', true),
+            'description'       => (string) get_post_meta($post_id, '_pwp_description', true),
+            'release_year'      => (string) get_post_meta($post_id, '_pwp_release_year', true),
+            'author'            => (string) get_post_meta($post_id, '_pwp_author', true),
+            'music_production'  => (string) get_post_meta($post_id, '_pwp_music_production', true),
+            'music_realization' => (string) get_post_meta($post_id, '_pwp_music_realization', true),
+            'campaign_name'     => (string) get_post_meta($post_id, '_pwp_campaign_name', true),
+            'season'            => (string) get_post_meta($post_id, '_pwp_season', true),
+            'episode'           => (string) get_post_meta($post_id, '_pwp_episode', true),
+            'lyrics'            => (string) get_post_meta($post_id, '_pwp_lyrics', true),
+            'custom_fields'     => CustomFieldsManager::getRenderableAudioCustomFields($post_id),
+        ];
+    }
+}

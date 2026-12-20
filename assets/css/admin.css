@@ -1,0 +1,720 @@
+/**
+ * Estilos de administración de PodcastWP (Metabox, Ajustes, Campos Extra y Autor).
+ *
+ * @package PodcastWP
+ */
+
+:root {
+    --pwp-admin-accent: #1db954;
+    --pwp-admin-accent-hover: #179b45;
+    --pwp-admin-border: #dcdcde;
+    --pwp-admin-surface: #ffffff;
+    --pwp-admin-surface-alt: #f6f7f7;
+    --pwp-admin-text: #1d2327;
+    --pwp-admin-muted: #646970;
+    --pwp-admin-radius: 10px;
+}
+
+/* ==========================================================================
+   Metabox con Pestañas
+   ========================================================================== */
+#pwp_audio_details_metabox .inside {
+    margin: 0;
+    padding: 0;
+}
+
+.pwp-metabox {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
+    color: var(--pwp-admin-text);
+}
+
+.pwp-tabs-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: var(--pwp-admin-surface-alt);
+    border-bottom: 1px solid var(--pwp-admin-border);
+    padding: 10px 16px 0;
+}
+
+.pwp-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    color: var(--pwp-admin-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    position: relative;
+    top: 1px;
+}
+
+.pwp-tab-btn .dashicons {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+}
+
+.pwp-tab-btn:hover {
+    color: var(--pwp-admin-text);
+    background: rgba(0, 0, 0, 0.03);
+}
+
+.pwp-tab-btn.is-active {
+    background: var(--pwp-admin-surface);
+    color: var(--pwp-admin-text);
+    border-color: var(--pwp-admin-border);
+    box-shadow: inset 0 3px 0 var(--pwp-admin-accent);
+}
+
+.pwp-tab-panel {
+    display: none;
+    padding: 20px;
+    background: var(--pwp-admin-surface);
+}
+
+.pwp-tab-panel.is-active {
+    display: block;
+}
+
+/* ==========================================================================
+   Selector de Fuente (Local vs Google Drive)
+   ========================================================================== */
+.pwp-source-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.pwp-source-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 2px solid var(--pwp-admin-border);
+    border-radius: var(--pwp-admin-radius);
+    background: var(--pwp-admin-surface);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pwp-source-card input[type="radio"] {
+    margin-top: 3px;
+}
+
+.pwp-source-card__icon {
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    color: var(--pwp-admin-muted);
+}
+
+.pwp-source-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.pwp-source-card__body small {
+    color: var(--pwp-admin-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.pwp-source-card.is-selected {
+    border-color: var(--pwp-admin-accent);
+    background: #f2fbf5;
+    box-shadow: 0 2px 8px rgba(29, 185, 84, 0.12);
+}
+
+.pwp-source-card.is-selected .pwp-source-card__icon {
+    color: var(--pwp-admin-accent);
+}
+
+.pwp-source-panel {
+    display: none;
+}
+
+.pwp-source-panel.is-visible {
+    display: block;
+}
+
+/* ==========================================================================
+   Biblioteca de Medios y Vista Previa
+   ========================================================================== */
+.pwp-media-box {
+    border: 1px dashed #b5bcc2;
+    border-radius: var(--pwp-admin-radius);
+    padding: 16px;
+    background: var(--pwp-admin-surface-alt);
+}
+
+.pwp-media-box__controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.pwp-btn-accent.button-primary {
+    background: var(--pwp-admin-accent);
+    border-color: var(--pwp-admin-accent-hover);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pwp-btn-accent.button-primary:hover,
+.pwp-btn-accent.button-primary:focus {
+    background: var(--pwp-admin-accent-hover);
+    border-color: var(--pwp-admin-accent-hover);
+}
+
+.pwp-btn-accent .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.pwp-media-preview {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--pwp-admin-surface);
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 8px;
+}
+
+.pwp-media-preview__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.pwp-media-preview__meta code {
+    font-size: 11px;
+    word-break: break-all;
+    background: var(--pwp-admin-surface-alt);
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+
+.pwp-media-preview audio {
+    width: 100%;
+    height: 36px;
+}
+
+/* ==========================================================================
+   Aviso Google Drive y Badges
+   ========================================================================== */
+.pwp-info-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    border-left: 4px solid #2271b1;
+    border-radius: 6px;
+    background: #f0f6fc;
+    color: #1d2327;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.pwp-info-banner .dashicons {
+    color: #2271b1;
+    margin-top: 2px;
+}
+
+.pwp-drive-feedback {
+    margin-top: 8px;
+}
+
+.pwp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pwp-badge--success {
+    background: #e6f4ea;
+    color: #137333;
+}
+
+.pwp-badge--error {
+    background: #fce8e6;
+    color: #c5221f;
+}
+
+.pwp-badge--muted {
+    background: #eceeef;
+    color: #50575e;
+    font-size: 11px;
+}
+
+/* ==========================================================================
+   Campos y Grids Reutilizables
+   ========================================================================== */
+.pwp-divider {
+    height: 1px;
+    background: var(--pwp-admin-border);
+    margin: 20px 0;
+}
+
+.pwp-grid-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.pwp-grid-fields--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pwp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pwp-field--full {
+    grid-column: 1 / -1;
+}
+
+.pwp-label {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--pwp-admin-text);
+}
+
+.pwp-required {
+    color: #d63638;
+}
+
+.pwp-input {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #8c8f94;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.pwp-input:focus {
+    border-color: var(--pwp-admin-accent);
+    box-shadow: 0 0 0 1px var(--pwp-admin-accent);
+    outline: none;
+}
+
+.pwp-hint {
+    color: var(--pwp-admin-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.pwp-checkbox-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pwp-mb-12 {
+    margin-bottom: 12px;
+}
+
+.pwp-helper-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--pwp-admin-border);
+    font-size: 13px;
+}
+
+/* ==========================================================================
+   Estado Vacío
+   ========================================================================== */
+.pwp-empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    border: 1px dashed var(--pwp-admin-border);
+    border-radius: var(--pwp-admin-radius);
+    background: var(--pwp-admin-surface-alt);
+}
+
+.pwp-empty-state .dashicons {
+    font-size: 36px;
+    width: 36px;
+    height: 36px;
+    color: var(--pwp-admin-muted);
+    margin-bottom: 8px;
+}
+
+.pwp-empty-state p {
+    margin: 6px 0 12px;
+}
+
+/* ==========================================================================
+   Builder de Campos Extra y Páginas de Ajustes (Preparado para Fase 3)
+   ========================================================================== */
+.pwp-admin-wrap {
+    max-width: 1120px;
+}
+
+.pwp-admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 12px 0 20px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, #121212 0%, #1d2b22 100%);
+    color: #fff;
+    border-radius: 12px;
+}
+
+.pwp-admin-header h1 {
+    color: #fff;
+    margin: 0;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pwp-admin-card {
+    background: #fff;
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.pwp-builder-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 0.9fr 1.1fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 8px;
+    background: var(--pwp-admin-surface-alt);
+}
+
+.pwp-builder-row__actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+@media (max-width: 960px) {
+    .pwp-grid-fields--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pwp-builder-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .pwp-grid-fields,
+    .pwp-grid-fields--4 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   Pestañas de Ajustes, Paleta de Colores y Página del Autor (Fase 3)
+   ========================================================================== */
+.pwp-admin-header__subtitle {
+    margin: 6px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 13px;
+}
+
+.pwp-version-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(29, 185, 84, 0.2);
+    border: 1px solid rgba(29, 185, 84, 0.55);
+    color: #9bf0b7;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.pwp-settings-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.pwp-settings-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--pwp-admin-text);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+}
+
+.pwp-settings-tab:hover {
+    border-color: var(--pwp-admin-accent);
+    color: var(--pwp-admin-accent-hover);
+}
+
+.pwp-settings-tab.is-active {
+    background: #121212;
+    border-color: #121212;
+    color: #fff;
+}
+
+.pwp-settings-tab.is-active .dashicons {
+    color: var(--pwp-admin-accent);
+}
+
+.pwp-section-title {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--pwp-admin-text);
+}
+
+.pwp-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.pwp-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+}
+
+.pwp-checkbox-grid--compact {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+
+.pwp-checkbox-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 8px;
+    background: var(--pwp-admin-surface-alt);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pwp-checkbox-card--danger {
+    border-color: #f1b0b7;
+    background: #fff5f5;
+}
+
+.pwp-color-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 14px;
+}
+
+.pwp-color-item {
+    padding: 12px;
+    border: 1px solid var(--pwp-admin-border);
+    border-radius: 8px;
+    background: var(--pwp-admin-surface-alt);
+}
+
+.pwp-color-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.pwp-color-picker {
+    width: 44px;
+    height: 36px;
+    padding: 2px;
+    border: 1px solid #8c8f94;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.pwp-code-area {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+}
+
+.pwp-form-actions {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--pwp-admin-border);
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* Página del Autor */
+.pwp-author-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+}
+
+.pwp-author-card__top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.pwp-author-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1db954 0%, #116b30 100%);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pwp-author-name {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.pwp-author-role {
+    margin: 4px 0 0;
+    color: var(--pwp-admin-muted);
+    font-size: 13px;
+}
+
+.pwp-author-bio {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--pwp-admin-text);
+}
+
+.pwp-author-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+    padding: 14px;
+    border-radius: 8px;
+    background: var(--pwp-admin-surface-alt);
+    border: 1px solid var(--pwp-admin-border);
+}
+
+.pwp-author-meta span {
+    display: block;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--pwp-admin-muted);
+    margin-bottom: 4px;
+}
+
+.pwp-author-cta {
+    margin-top: 20px;
+}
+
+.pwp-whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: #25d366;
+    color: #fff !important;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(37, 211, 102, 0.28);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.pwp-whatsapp-btn:hover {
+    background: #1ebe5d;
+    transform: translateY(-1px);
+}
+
+.pwp-shortcode-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pwp-shortcode-list small {
+    display: block;
+    color: var(--pwp-admin-muted);
+    margin-bottom: 4px;
+}
+
+.pwp-shortcode-list code {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #181818;
+    color: #9bf0b7;
+    font-size: 12px;
+    user-select: all;
+}
+
+.pwp-env-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pwp-env-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+@media (max-width: 900px) {
+    .pwp-author-grid {
+        grid-template-columns: 1fr;
+    }
+}

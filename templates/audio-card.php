@@ -1,0 +1,167 @@
+<?php
+/**
+ * Plantilla de tarjeta individual de audio (sobrescribible en tema hijo: podcastwp/audio-card.php).
+ *
+ * Variables disponibles:
+ * - array $track    Datos normalizados de la pista (PlayerRenderer::buildTrackData).
+ * - array $settings Ajustes globales del plugin.
+ *
+ * @package PodcastWP
+ */
+
+declare(strict_types=1);
+
+defined('ABSPATH') || exit;
+
+$general  = $settings['general'];
+$player   = $settings['player'];
+$speeds   = array_values((array) ($player['speeds'] ?? ['0.75', '1', '1.25', '1.5', '2']));
+$waveform = !empty($player['enable_waveform']);
+$track_id = (int) $track['id'];
+?>
+<article
+    id="pwp-audio-<?php echo esc_attr((string) $track_id); ?>"
+    class="pwp-card"
+    data-pwp-card
+    data-track-id="<?php echo esc_attr((string) $track_id); ?>"
+>
+    <div class="pwp-card__media">
+        <?php if (!empty($track['cover'])) : ?>
+            <img
+                src="<?php echo esc_url((string) $track['cover']); ?>"
+                alt="<?php echo esc_attr((string) $track['title']); ?>"
+                class="pwp-card__cover"
+                loading="lazy"
+            />
+        <?php else : ?>
+            <div class="pwp-card__cover pwp-card__cover--placeholder" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="42" height="42" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            </div>
+        <?php endif; ?>
+
+        <?php if (!empty($track['types'][0]['name'])) : ?>
+            <span class="pwp-card__type-badge"><?php echo esc_html((string) $track['types'][0]['name']); ?></span>
+        <?php endif; ?>
+
+        <button
+            type="button"
+            class="pwp-play-btn pwp-card__play"
+            data-pwp-play="<?php echo esc_attr((string) $track_id); ?>"
+            aria-label="<?php echo esc_attr(sprintf('%s: %s', (string) ($general['text_play'] ?? 'Reproducir'), (string) $track['title'])); ?>"
+        >
+            <svg class="pwp-icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="pwp-icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+    </div>
+
+    <div class="pwp-card__content">
+        <div class="pwp-card__head">
+            <h3 class="pwp-card__title"><?php echo esc_html((string) $track['title']); ?></h3>
+            <div class="pwp-card__meta">
+                <?php if (!empty($player['show_author']) && !empty($track['author'])) : ?>
+                    <span class="pwp-meta-author"><?php echo esc_html((string) $track['author']); ?></span>
+                <?php endif; ?>
+                <?php if (!empty($player['show_campaign']) && !empty($track['campaign'])) : ?>
+                    <span class="pwp-meta-sep">·</span>
+                    <span class="pwp-meta-campaign"><?php echo esc_html((string) $track['campaign']); ?></span>
+                <?php endif; ?>
+                <?php if (!empty($player['show_year']) && !empty($track['year'])) : ?>
+                    <span class="pwp-meta-sep">·</span>
+                    <span><?php echo esc_html((string) $track['year']); ?></span>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- Barra de progreso / Waveform local -->
+        <div class="pwp-card__player" data-pwp-player-ui>
+            <?php if ($waveform) : ?>
+                <div class="pwp-waveform-wrap" data-pwp-waveform-wrap>
+                    <canvas
+                        class="pwp-waveform-canvas"
+                        data-pwp-waveform="<?php echo esc_attr((string) $track_id); ?>"
+                        height="44"
+                        aria-label="<?php esc_attr_e('Forma de onda del audio', 'podcastwp'); ?>"
+                    ></canvas>
+                </div>
+            <?php else : ?>
+                <input
+                    type="range"
+                    class="pwp-range pwp-card__range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value="0"
+                    data-pwp-range="<?php echo esc_attr((string) $track_id); ?>"
+                    aria-label="<?php esc_attr_e('Progreso de reproducción', 'podcastwp'); ?>"
+                />
+            <?php endif; ?>
+
+            <div class="pwp-card__controls-row">
+                <div class="pwp-time-group">
+                    <span class="pwp-time" data-pwp-current-time>00:00</span>
+                    <span class="pwp-time-sep">/</span>
+                    <span class="pwp-time" data-pwp-total-time>
+                        <?php echo esc_html(!empty($track['duration']) ? (string) $track['duration'] : '00:00'); ?>
+                    </span>
+                </div>
+
+                <div class="pwp-inline-controls">
+                    <select class="pwp-speed-select" data-pwp-speed aria-label="<?php esc_attr_e('Velocidad de reproducción', 'podcastwp'); ?>">
+                        <?php foreach ($speeds as $spd) : ?>
+                            <option value="<?php echo esc_attr((string) $spd); ?>" <?php selected((string) $spd, '1'); ?>>
+                                <?php echo esc_html((string) $spd . 'x'); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+
+                    <button type="button" class="pwp-icon-btn pwp-mute-btn" data-pwp-mute aria-label="<?php esc_attr_e('Silenciar', 'podcastwp'); ?>">
+                        <svg class="pwp-icon-vol" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+                        <svg class="pwp-icon-muted" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+                    </button>
+                    <input type="range" class="pwp-vol-range" min="0" max="1" step="0.05" value="1" data-pwp-volume aria-label="<?php esc_attr_e('Volumen', 'podcastwp'); ?>" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor oculto para Fallback automático de Google Drive (/preview iframe) -->
+        <div class="pwp-drive-fallback" data-pwp-drive-fallback hidden></div>
+
+        <!-- Acciones inferiores: Detalles, Letra, Descargar, Compartir -->
+        <div class="pwp-card__actions">
+            <button type="button" class="pwp-action-btn" data-pwp-open-drawer="<?php echo esc_attr((string) $track_id); ?>" data-pwp-drawer-mode="details">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg>
+                <span><?php echo esc_html((string) ($general['text_details'] ?? 'Detalles')); ?></span>
+            </button>
+
+            <?php if (!empty($track['hasLyrics'])) : ?>
+                <button type="button" class="pwp-action-btn" data-pwp-open-drawer="<?php echo esc_attr((string) $track_id); ?>" data-pwp-drawer-mode="lyrics">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3 5h18v2H3V5zm0 4h12v2H3V9zm0 4h18v2H3v-2zm0 4h12v2H3v-2z"/></svg>
+                    <span><?php echo esc_html((string) ($general['text_lyrics'] ?? 'Letra')); ?></span>
+                </button>
+            <?php endif; ?>
+
+            <?php if (!empty($track['canDownload'])) : ?>
+                <a
+                    href="<?php echo esc_url((string) $track['downloadUrl']); ?>"
+                    class="pwp-action-btn"
+                    data-pwp-download="<?php echo esc_attr((string) $track_id); ?>"
+                    <?php if (!empty($track['isExternalDrive'])) : ?>
+                        target="_blank" rel="noopener noreferrer"
+                    <?php endif; ?>
+                >
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+                    <span><?php echo esc_html((string) ($general['text_download'] ?? 'Descargar')); ?></span>
+                </a>
+            <?php endif; ?>
+
+            <button
+                type="button"
+                class="pwp-action-btn"
+                data-pwp-share-trigger="<?php echo esc_attr((string) $track_id); ?>"
+            >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+                <span><?php echo esc_html((string) ($general['text_share'] ?? 'Compartir')); ?></span>
+            </button>
+        </div>
+    </div>
+</article>

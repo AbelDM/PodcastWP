@@ -1,0 +1,832 @@
+/**
+ * PodcastWP — Reproductor estilo Spotify (Oscuro / Claro / Automático).
+ *
+ * @package PodcastWP
+ */
+
+.pwp-app {
+    --pwp-primary: #1db954;
+    --pwp-bg: #121212;
+    --pwp-card: #181818;
+    --pwp-card-hover: #242424;
+    --pwp-border: rgba(255, 255, 255, 0.08);
+    --pwp-text: #ffffff;
+    --pwp-text-secondary: #b3b3b3;
+    --pwp-radius: 12px;
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--pwp-bg);
+    color: var(--pwp-text);
+    border-radius: calc(var(--pwp-radius) + 4px);
+    padding: 24px;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.pwp-app *,
+.pwp-app *::before,
+.pwp-app *::after {
+    box-sizing: border-box;
+}
+
+/* Tema Claro */
+.pwp-app.pwp-theme-light {
+    --pwp-bg: #f6f7f9;
+    --pwp-card: #ffffff;
+    --pwp-card-hover: #f0f2f5;
+    --pwp-border: rgba(0, 0, 0, 0.09);
+    --pwp-text: #141414;
+    --pwp-text-secondary: #5c626a;
+}
+
+/* Tema Automático */
+@media (prefers-color-scheme: light) {
+    .pwp-app.pwp-theme-auto {
+        --pwp-bg: #f6f7f9;
+        --pwp-card: #ffffff;
+        --pwp-card-hover: #f0f2f5;
+        --pwp-border: rgba(0, 0, 0, 0.09);
+        --pwp-text: #141414;
+        --pwp-text-secondary: #5c626a;
+    }
+}
+
+/* ==========================================================================
+   Toolbar: Filtros, Buscador y Selector de Vista
+   ========================================================================== */
+.pwp-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.pwp-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pwp-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: var(--pwp-card);
+    color: var(--pwp-text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+}
+
+.pwp-pill:hover {
+    background: var(--pwp-card-hover);
+}
+
+.pwp-pill.is-active {
+    background: var(--pwp-primary);
+    border-color: var(--pwp-primary);
+    color: #08120b;
+}
+
+.pwp-toolbar__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.pwp-search-wrap {
+    flex: 1 1 220px;
+}
+
+.pwp-search-input,
+.pwp-select {
+    width: 100%;
+    padding: 9px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: var(--pwp-card);
+    color: var(--pwp-text);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.pwp-select {
+    width: auto;
+    min-width: 180px;
+}
+
+.pwp-search-input:focus,
+.pwp-select:focus {
+    border-color: var(--pwp-primary);
+}
+
+.pwp-view-switcher {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--pwp-card);
+    border: 1px solid var(--pwp-border);
+}
+
+.pwp-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pwp-icon-btn:hover,
+.pwp-icon-btn.is-active {
+    color: var(--pwp-text);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.pwp-theme-light .pwp-icon-btn:hover,
+.pwp-theme-light .pwp-icon-btn.is-active {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   Grids / Vistas (Grid, List, Compact)
+   ========================================================================== */
+.pwp-tracks {
+    display: grid;
+    gap: 18px;
+    transition: opacity 0.2s ease;
+}
+
+.pwp-tracks.is-loading {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.pwp-tracks.pwp-view-grid {
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.pwp-tracks.pwp-view-list {
+    grid-template-columns: 1fr;
+}
+
+.pwp-tracks.pwp-view-compact {
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+/* ==========================================================================
+   Tarjeta de Audio estilo Spotify
+   ========================================================================== */
+.pwp-card {
+    background: var(--pwp-card);
+    border: 1px solid var(--pwp-border);
+    border-radius: var(--pwp-radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    transition: background-color 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.pwp-card:hover {
+    background: var(--pwp-card-hover);
+}
+
+.pwp-card.is-playing,
+.pwp-card.is-highlighted {
+    border-color: var(--pwp-primary);
+    box-shadow: 0 0 0 1px rgba(29, 185, 84, 0.35);
+}
+
+.pwp-card__media {
+    position: relative;
+    border-radius: calc(var(--pwp-radius) - 2px);
+    overflow: hidden;
+    aspect-ratio: 1 / 1;
+    background: #222;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.pwp-card__cover {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.pwp-card__cover--placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pwp-primary);
+    background: linear-gradient(135deg, #1d2b22 0%, #121212 100%);
+}
+
+.pwp-card__type-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.pwp-play-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pwp-primary);
+    color: #08120b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+    transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.pwp-play-btn:hover {
+    transform: scale(1.06);
+    filter: brightness(1.06);
+}
+
+.pwp-play-btn--sm {
+    width: 38px;
+    height: 38px;
+}
+
+.pwp-play-btn .pwp-icon-pause {
+    display: none;
+}
+
+.pwp-card.is-playing .pwp-play-btn .pwp-icon-play,
+.pwp-play-btn.is-playing .pwp-icon-play {
+    display: none;
+}
+
+.pwp-card.is-playing .pwp-play-btn .pwp-icon-pause,
+.pwp-play-btn.is-playing .pwp-icon-pause {
+    display: block;
+}
+
+.pwp-card__play {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+}
+
+.pwp-card__content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-width: 0;
+}
+
+.pwp-card__title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--pwp-text);
+}
+
+.pwp-card__meta {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--pwp-text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+/* Vista Lista */
+.pwp-view-list .pwp-card {
+    flex-direction: row;
+    align-items: center;
+}
+
+.pwp-view-list .pwp-card__media {
+    width: 140px;
+    flex-shrink: 0;
+}
+
+/* Vista Compacta Spotify */
+.pwp-view-compact .pwp-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 14px;
+}
+
+.pwp-view-compact .pwp-card__media {
+    width: 64px;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.pwp-view-compact .pwp-card__type-badge {
+    display: none;
+}
+
+.pwp-view-compact .pwp-card__play {
+    width: 34px;
+    height: 34px;
+    right: 50%;
+    bottom: 50%;
+    transform: translate(50%, 50%);
+}
+
+/* ==========================================================================
+   Waveform, Controles y Fallback Google Drive
+   ========================================================================== */
+.pwp-waveform-wrap {
+    width: 100%;
+    height: 44px;
+    cursor: pointer;
+}
+
+.pwp-waveform-canvas {
+    width: 100%;
+    height: 44px;
+    display: block;
+}
+
+.pwp-range,
+.pwp-vol-range {
+    accent-color: var(--pwp-primary);
+    cursor: pointer;
+}
+
+.pwp-card__range {
+    width: 100%;
+}
+
+.pwp-card__controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.pwp-time-group {
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--pwp-text-secondary);
+}
+
+.pwp-inline-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pwp-speed-select {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--pwp-text);
+    border: 1px solid var(--pwp-border);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pwp-theme-light .pwp-speed-select {
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.pwp-mute-btn .pwp-icon-muted {
+    display: none;
+}
+
+.pwp-mute-btn.is-muted .pwp-icon-vol {
+    display: none;
+}
+
+.pwp-mute-btn.is-muted .pwp-icon-muted {
+    display: block;
+}
+
+.pwp-vol-range {
+    width: 64px;
+}
+
+.pwp-drive-fallback {
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--pwp-border);
+    background: #000;
+}
+
+.pwp-drive-fallback__notice {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: var(--pwp-text-secondary);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.pwp-drive-fallback iframe {
+    width: 100%;
+    height: 92px;
+    border: 0;
+    display: block;
+}
+
+/* ==========================================================================
+   Acciones de Tarjeta
+   ========================================================================== */
+.pwp-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--pwp-border);
+}
+
+.pwp-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-border);
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pwp-action-btn:hover {
+    color: var(--pwp-text);
+    border-color: var(--pwp-primary);
+}
+
+.pwp-pagination {
+    text-align: center;
+    margin-top: 22px;
+}
+
+.pwp-btn--outline {
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 1px solid var(--pwp-primary);
+    background: transparent;
+    color: var(--pwp-text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.pwp-btn--outline:hover {
+    background: var(--pwp-primary);
+    color: #08120b;
+}
+
+.pwp-empty {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--pwp-text-secondary);
+    font-size: 14px;
+}
+
+/* ==========================================================================
+   Drawer de Detalles y Letra / Transcripción
+   ========================================================================== */
+.pwp-drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.62);
+    z-index: 99990;
+}
+
+.pwp-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(460px, 94vw);
+    height: 100vh;
+    background: var(--pwp-bg);
+    color: var(--pwp-text);
+    border-left: 1px solid var(--pwp-border);
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+    z-index: 99991;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+}
+
+.pwp-drawer.is-open {
+    transform: translateX(0);
+}
+
+.pwp-drawer__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px;
+    border-bottom: 1px solid var(--pwp-border);
+}
+
+.pwp-drawer__title {
+    margin: 0;
+    font-size: 18px;
+}
+
+.pwp-drawer__subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--pwp-text-secondary);
+}
+
+.pwp-drawer__tabs {
+    display: flex;
+    border-bottom: 1px solid var(--pwp-border);
+    padding: 0 20px;
+    gap: 16px;
+}
+
+.pwp-drawer__tab {
+    padding: 12px 2px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--pwp-text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.pwp-drawer__tab.is-active {
+    color: var(--pwp-text);
+    border-bottom-color: var(--pwp-primary);
+}
+
+.pwp-drawer__body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.pwp-drawer__panel {
+    display: none;
+}
+
+.pwp-drawer__panel.is-active {
+    display: block;
+}
+
+.pwp-drawer__description {
+    font-size: 14px;
+    line-height: 1.65;
+    margin-bottom: 18px;
+}
+
+.pwp-timestamp {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 6px;
+    border: none;
+    background: rgba(29, 185, 84, 0.18);
+    color: var(--pwp-primary);
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+.pwp-timestamp:hover {
+    background: var(--pwp-primary);
+    color: #08120b;
+}
+
+.pwp-credits-list {
+    margin: 0 0 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.pwp-credits-list div {
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--pwp-card);
+    border: 1px solid var(--pwp-border);
+}
+
+.pwp-credits-list dt {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--pwp-text-secondary);
+    margin-bottom: 3px;
+}
+
+.pwp-credits-list dd {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.pwp-credits-list a {
+    color: var(--pwp-primary);
+}
+
+.pwp-lyrics-content {
+    font-size: 16px;
+    line-height: 1.85;
+    white-space: pre-line;
+}
+
+/* ==========================================================================
+   Mini-reproductor Flotante Inferior (Sticky Player)
+   ========================================================================== */
+.pwp-sticky {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99980;
+    background: #181818;
+    color: #ffffff;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42);
+    padding: 10px 18px;
+}
+
+.pwp-sticky__inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1.6fr auto;
+    align-items: center;
+    gap: 16px;
+}
+
+.pwp-sticky__track {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pwp-sticky__cover {
+    width: 48px;
+    height: 48px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.pwp-sticky__info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pwp-sticky__title {
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pwp-sticky__author {
+    font-size: 12px;
+    color: #b3b3b3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pwp-sticky__center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.pwp-sticky__buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pwp-sticky__progress {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pwp-sticky__progress .pwp-range {
+    flex: 1;
+}
+
+.pwp-sticky__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ==========================================================================
+   Popover de Compartir y Toast
+   ========================================================================== */
+.pwp-share-popover {
+    position: fixed;
+    z-index: 99995;
+    min-width: 210px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #202020;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pwp-share-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.pwp-share-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.pwp-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 99999;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: #1db954;
+    color: #08120b;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 768px) {
+    .pwp-app {
+        padding: 16px;
+    }
+
+    .pwp-view-list .pwp-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .pwp-view-list .pwp-card__media {
+        width: 100%;
+    }
+
+    .pwp-sticky__inner {
+        grid-template-columns: 1fr auto;
+    }
+
+    .pwp-sticky__track {
+        display: none;
+    }
+
+    .pwp-vol-range {
+        display: none;
+    }
+}
