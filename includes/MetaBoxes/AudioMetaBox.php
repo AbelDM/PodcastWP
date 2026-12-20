@@ -392,6 +392,10 @@ final class AudioMetaBox
                             class="pwp-input"
                             placeholder="<?php echo esc_attr(gmdate('Y')); ?>"
                         />
+                        <label class="pwp-checkbox-label" style="margin-top:4px;">
+                            <input type="checkbox" name="pwp_force_new" value="1" <?php checked(!empty($meta['force_new']), true); ?> />
+                            <span><?php esc_html_e('Destacar con etiqueta "NUEVO"', 'podcastwp'); ?></span>
+                        </label>
                     </div>
 
                     <div class="pwp-field">
@@ -712,6 +716,7 @@ final class AudioMetaBox
         update_post_meta($post_id, '_pwp_track_name', Validator::text(isset($_POST['pwp_track_name']) ? wp_unslash($_POST['pwp_track_name']) : '', 200));
         update_post_meta($post_id, '_pwp_description', Validator::textarea(isset($_POST['pwp_description']) ? wp_unslash($_POST['pwp_description']) : '', 15000));
         update_post_meta($post_id, '_pwp_release_year', Validator::year(isset($_POST['pwp_release_year']) ? wp_unslash($_POST['pwp_release_year']) : ''));
+        update_post_meta($post_id, '_pwp_force_new', Validator::bool($_POST['pwp_force_new'] ?? false) ? '1' : '0');
         update_post_meta($post_id, '_pwp_author', Validator::text(isset($_POST['pwp_author']) ? wp_unslash($_POST['pwp_author']) : '', 160));
         update_post_meta($post_id, '_pwp_interpreters', Validator::textarea(isset($_POST['pwp_interpreters']) ? wp_unslash($_POST['pwp_interpreters']) : '', 2000));
         update_post_meta($post_id, '_pwp_music_production', Validator::text(isset($_POST['pwp_music_production']) ? wp_unslash($_POST['pwp_music_production']) : '', 160));
@@ -900,6 +905,7 @@ final class AudioMetaBox
             'track_name'         => (string) get_post_meta($post_id, '_pwp_track_name', true),
             'description'        => (string) get_post_meta($post_id, '_pwp_description', true),
             'release_year'       => (string) get_post_meta($post_id, '_pwp_release_year', true),
+            'force_new'          => get_post_meta($post_id, '_pwp_force_new', true) === '1',
             'author'             => (string) get_post_meta($post_id, '_pwp_author', true),
             'interpreters'       => (string) get_post_meta($post_id, '_pwp_interpreters', true),
             'music_production'   => (string) get_post_meta($post_id, '_pwp_music_production', true),

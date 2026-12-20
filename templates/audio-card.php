@@ -43,6 +43,10 @@ $track_id = (int) $track['id'];
             <span class="pwp-card__type-badge"><?php echo esc_html((string) $track['types'][0]['name']); ?></span>
         <?php endif; ?>
 
+        <?php if (!empty($track['isNew'])) : ?>
+            <span class="pwp-new-badge"><?php echo esc_html((string) ($track['newBadgeText'] ?? 'NUEVO')); ?></span>
+        <?php endif; ?>
+
         <button
             type="button"
             class="pwp-play-btn pwp-card__play"

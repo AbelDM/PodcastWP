@@ -49,8 +49,9 @@ $sticky_on    = !empty($general['sticky_player']);
         $pl_views    = !empty($pl_set['show_view_switcher']);
         $pl_pos      = (string) ($pl_set['toolbar_position'] ?? 'hero');
         $pl_order    = (string) ($pl_set['order_mode'] ?? 'manual');
+        $pl_btn_text = trim((string) ($pl_set['play_btn_text'] ?? '')) ?: __('Reproducir todo', 'podcastwp');
         $pl_style    = sprintf(
-            '--pwp-pl-bg:%s;--pwp-pl-accent:%s;--pwp-pl-title-size:%dpx;--pwp-pl-title-weight:%s;--pwp-pl-title-color:%s;--pwp-pl-desc-size:%dpx;--pwp-pl-desc-weight:%s;--pwp-pl-desc-color:%s;',
+            '--pwp-pl-bg:%s;--pwp-pl-accent:%s;--pwp-pl-title-size:%dpx;--pwp-pl-title-weight:%s;--pwp-pl-title-color:%s;--pwp-pl-desc-size:%dpx;--pwp-pl-desc-weight:%s;--pwp-pl-desc-color:%s;--pwp-pl-btn-bg:%s;--pwp-pl-btn-color:%s;--pwp-pl-btn-size:%dpx;--pwp-pl-btn-weight:%s;',
             esc_attr((string) ($pl_set['hero_bg'] ?? '#FFFFFF')),
             esc_attr((string) ($pl_set['hero_accent'] ?? '#1DB954')),
             (int) ($pl_set['title_size'] ?? 24),
@@ -58,7 +59,11 @@ $sticky_on    = !empty($general['sticky_player']);
             esc_attr((string) ($pl_set['title_color'] ?? '#141414')),
             (int) ($pl_set['desc_size'] ?? 14),
             esc_attr((string) ($pl_set['desc_weight'] ?? '400')),
-            esc_attr((string) ($pl_set['desc_color'] ?? '#5C626A'))
+            esc_attr((string) ($pl_set['desc_color'] ?? '#5C626A')),
+            esc_attr((string) ($pl_set['play_btn_bg'] ?? '#1DB954')),
+            esc_attr((string) ($pl_set['play_btn_color'] ?? '#08120B')),
+            (int) ($pl_set['play_btn_size'] ?? 13),
+            esc_attr((string) ($pl_set['play_btn_weight'] ?? '800'))
         );
 
         // Recolectar tipos presentes en esta playlist para filtros rápidos.
@@ -179,7 +184,7 @@ $sticky_on    = !empty($general['sticky_player']);
                 <div class="pwp-playlist-hero__actions">
                     <button type="button" class="pwp-btn-play-all" data-pwp-play-playlist>
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                        <span><?php esc_html_e('Reproducir todo', 'podcastwp'); ?></span>
+                        <span><?php echo esc_html($pl_btn_text); ?></span>
                     </button>
 
                     <?php if ($pl_pos === 'hero' && $pl_controls_html !== '') : ?>

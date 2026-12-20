@@ -1550,8 +1550,8 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-pl-search-wrap {
-    flex: 1 1 160px;
-    min-width: 120px;
+    flex: 2.5 1 240px;
+    min-width: 200px;
 }
 
 .pwp-pl-inline-bar .pwp-search-input,
@@ -1563,8 +1563,8 @@ body.admin-bar .pwp-drawer {
 }
 
 .pwp-pl-inline-bar .pwp-pl-select {
-    flex: 0 1 auto;
-    max-width: 165px;
+    flex: 0 1 138px;
+    max-width: 145px;
 }
 
 .pwp-pl-inline-bar .pwp-view-switcher {
@@ -1581,6 +1581,36 @@ body.admin-bar .pwp-drawer {
     height: 36px;
     padding: 0 16px;
     white-space: nowrap;
+    background: var(--pwp-pl-btn-bg, var(--pwp-primary));
+    color: var(--pwp-pl-btn-color, #08120b);
+    font-size: var(--pwp-pl-btn-size, 13px);
+    font-weight: var(--pwp-pl-btn-weight, 800);
+}
+
+.pwp-app button.pwp-btn-play-all:hover {
+    background: var(--pwp-pl-btn-bg, var(--pwp-primary));
+    color: var(--pwp-pl-btn-color, #08120b);
+}
+
+/* Etiqueta NUEVO en portada de tarjeta */
+.pwp-new-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ff3b5c 0%, #ff7a18 100%);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 12px rgba(255, 59, 92, 0.42);
+}
+
+.pwp-view-compact .pwp-new-badge {
+    display: none;
 }
 
 @media (max-width: 900px) {

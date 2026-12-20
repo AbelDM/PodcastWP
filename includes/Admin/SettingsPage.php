@@ -91,7 +91,7 @@ final class SettingsPage
 
         $tab = Validator::inList(
             isset($_POST['pwp_active_tab']) ? wp_unslash($_POST['pwp_active_tab']) : 'general',
-            ['general', 'appearance', 'player', 'custom_fields', 'security'],
+            ['general', 'appearance', 'player', 'playlists', 'custom_fields', 'security'],
             'general'
         );
 
@@ -113,6 +113,10 @@ final class SettingsPage
 
             case 'player':
                 $settings['player'] = self::sanitizePlayerSection($raw['player'] ?? []);
+                break;
+
+            case 'playlists':
+                $settings['playlist'] = self::sanitizePlaylistSection($raw['playlist'] ?? []);
                 break;
 
             case 'custom_fields':
@@ -171,6 +175,7 @@ final class SettingsPage
             'general'    => self::sanitizeGeneralSection(is_array($raw['general'] ?? null) ? $raw['general'] : []),
             'appearance' => self::sanitizeAppearanceSection(is_array($raw['appearance'] ?? null) ? $raw['appearance'] : []),
             'player'     => self::sanitizePlayerSection(is_array($raw['player'] ?? null) ? $raw['player'] : []),
+            'playlist'   => self::sanitizePlaylistSection(is_array($raw['playlist'] ?? null) ? $raw['playlist'] : []),
             'security'   => self::sanitizeSecuritySection(is_array($raw['security'] ?? null) ? $raw['security'] : []),
         ];
     }
@@ -186,7 +191,7 @@ final class SettingsPage
 
         $active_tab = Validator::inList(
             isset($_GET['tab']) ? wp_unslash($_GET['tab']) : 'general',
-            ['general', 'appearance', 'player', 'custom_fields', 'security'],
+            ['general', 'appearance', 'player', 'playlists', 'custom_fields', 'security'],
             'general'
         );
 
@@ -195,6 +200,7 @@ final class SettingsPage
             'general'       => ['label' => __('General', 'podcastwp'), 'icon' => 'dashicons-admin-settings'],
             'appearance'    => ['label' => __('Apariencia y Colores', 'podcastwp'), 'icon' => 'dashicons-art'],
             'player'        => ['label' => __('Reproductor y Audio', 'podcastwp'), 'icon' => 'dashicons-controls-play'],
+            'playlists'     => ['label' => __('Playlists', 'podcastwp'), 'icon' => 'dashicons-playlist-audio'],
             'custom_fields' => ['label' => __('Campos Extra', 'podcastwp'), 'icon' => 'dashicons-forms'],
             'security'      => ['label' => __('Seguridad y Avanzado', 'podcastwp'), 'icon' => 'dashicons-shield-alt'],
         ];
@@ -247,6 +253,7 @@ final class SettingsPage
                 match ($active_tab) {
                     'appearance'    => $this->renderAppearanceTab($settings['appearance']),
                     'player'        => $this->renderPlayerTab($settings['player']),
+                    'playlists'     => $this->renderPlaylistsTab($settings['playlist']),
                     'custom_fields' => $this->renderCustomFieldsTab(),
                     'security'      => $this->renderSecurityTab($settings['security']),
                     default         => $this->renderGeneralTab($settings['general']),
@@ -572,6 +579,22 @@ final class SettingsPage
                 <input type="checkbox" name="pwp_settings[player][show_counters]" value="1" <?php checked(!empty($p['show_counters']), true); ?> />
                 <span><?php esc_html_e('Mostrar contadores públicos (Vistas, Reproducciones, Descargas, Compartidos)', 'podcastwp'); ?></span>
             </label>
+
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[player][show_new_badge]" value="1" <?php checked(!empty($p['show_new_badge']), true); ?> />
+                <span><?php esc_html_e('Mostrar etiqueta "NUEVO" en audios recientes', 'podcastwp'); ?></span>
+            </label>
+        </div>
+
+        <div class="pwp-grid-fields" style="margin-top:14px;">
+            <div class="pwp-field">
+                <label for="pwp_new_badge_text" class="pwp-label"><?php esc_html_e('Texto de etiqueta "NUEVO"', 'podcastwp'); ?></label>
+                <input type="text" id="pwp_new_badge_text" name="pwp_settings[player][new_badge_text]" value="<?php echo esc_attr((string) ($p['new_badge_text'] ?? 'NUEVO')); ?>" class="pwp-input" />
+            </div>
+            <div class="pwp-field">
+                <label for="pwp_new_badge_days" class="pwp-label"><?php esc_html_e('Días para considerar un audio como nuevo', 'podcastwp'); ?></label>
+                <input type="number" id="pwp_new_badge_days" name="pwp_settings[player][new_badge_days]" min="1" max="365" value="<?php echo esc_attr((string) ($p['new_badge_days'] ?? 14)); ?>" class="pwp-input" />
+            </div>
         </div>
 
         <div class="pwp-divider"></div>
@@ -609,7 +632,168 @@ final class SettingsPage
     }
 
     /**
-     * Pestaña 4: Campos Extra (Builder sin ACF).
+     * Pestaña 4: Configuración Global de Playlists.
+     *
+     * @param array<string, mixed> $pl Ajustes globales de playlists.
+     */
+    private function renderPlaylistsTab(array $pl): void
+    {
+        ?>
+        <h2 class="pwp-section-title"><?php esc_html_e('Comportamiento y elementos visibles (Global para Playlists)', 'podcastwp'); ?></h2>
+        <p class="pwp-hint" style="margin-bottom:14px;">
+            <?php esc_html_e('Estos ajustes se aplican a todas las Playlists por defecto. Cada playlist también puede sobrescribirlos individualmente desde su editor.', 'podcastwp'); ?>
+        </p>
+
+        <div class="pwp-checkbox-grid" style="margin-bottom:16px;">
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[playlist][show_cover]" value="1" <?php checked(!empty($pl['show_cover']), true); ?> />
+                <span><?php esc_html_e('Mostrar portada de la playlist', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[playlist][show_badge]" value="1" <?php checked(!empty($pl['show_badge']), true); ?> />
+                <span><?php esc_html_e('Mostrar etiqueta "PLAYLIST"', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[playlist][show_filters]" value="1" <?php checked(!empty($pl['show_filters']), true); ?> />
+                <span><?php esc_html_e('Mostrar filtros y buscador', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[playlist][show_sort]" value="1" <?php checked(!empty($pl['show_sort']), true); ?> />
+                <span><?php esc_html_e('Permitir ordenar lista al visitante', 'podcastwp'); ?></span>
+            </label>
+            <label class="pwp-checkbox-card">
+                <input type="checkbox" name="pwp_settings[playlist][show_view_switcher]" value="1" <?php checked(!empty($pl['show_view_switcher']), true); ?> />
+                <span><?php esc_html_e('Mostrar selector de vista (Grid / Lista / Compacto)', 'podcastwp'); ?></span>
+            </label>
+        </div>
+
+        <div class="pwp-grid-fields" style="margin-bottom:16px;">
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Ubicación de filtros y controles', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][toolbar_position]" class="pwp-input">
+                    <option value="hero" <?php selected((string) ($pl['toolbar_position'] ?? 'hero'), 'hero'); ?>><?php esc_html_e('En la portada (al costado de Reproducir todo)', 'podcastwp'); ?></option>
+                    <option value="below" <?php selected((string) ($pl['toolbar_position'] ?? 'hero'), 'below'); ?>><?php esc_html_e('Barra horizontal debajo de la portada', 'podcastwp'); ?></option>
+                </select>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Vista por defecto', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][default_view]" class="pwp-input">
+                    <option value="grid" <?php selected((string) ($pl['default_view'] ?? 'grid'), 'grid'); ?>><?php esc_html_e('Grid (Tarjetas)', 'podcastwp'); ?></option>
+                    <option value="list" <?php selected((string) ($pl['default_view'] ?? 'grid'), 'list'); ?>><?php esc_html_e('Lista detallada', 'podcastwp'); ?></option>
+                    <option value="compact" <?php selected((string) ($pl['default_view'] ?? 'grid'), 'compact'); ?>><?php esc_html_e('Compacto Spotify', 'podcastwp'); ?></option>
+                </select>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Orden inicial de las pistas', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][order_mode]" class="pwp-input">
+                    <option value="manual" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'manual'); ?>><?php esc_html_e('Orden manual de la playlist', 'podcastwp'); ?></option>
+                    <option value="title_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'title_asc'); ?>><?php esc_html_e('Ascendente (A–Z)', 'podcastwp'); ?></option>
+                    <option value="title_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'title_desc'); ?>><?php esc_html_e('Descendente (Z–A)', 'podcastwp'); ?></option>
+                    <option value="year_desc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_desc'); ?>><?php esc_html_e('Fecha de lanzamiento (más reciente)', 'podcastwp'); ?></option>
+                    <option value="year_asc" <?php selected((string) ($pl['order_mode'] ?? 'manual'), 'year_asc'); ?>><?php esc_html_e('Fecha de lanzamiento (más antiguo)', 'podcastwp'); ?></option>
+                </select>
+            </div>
+        </div>
+
+        <div class="pwp-divider"></div>
+        <h2 class="pwp-section-title"><?php esc_html_e('Colores y Tipografía de la Portada', 'podcastwp'); ?></h2>
+        <div class="pwp-grid-fields pwp-grid-fields--4" style="margin-bottom:14px;">
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Fondo cabecera', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][hero_bg]" value="<?php echo esc_attr((string) ($pl['hero_bg'] ?? '#FFFFFF')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['hero_bg'] ?? '#FFFFFF')); ?></code>
+                </div>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Acento cabecera', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][hero_accent]" value="<?php echo esc_attr((string) ($pl['hero_accent'] ?? '#1DB954')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['hero_accent'] ?? '#1DB954')); ?></code>
+                </div>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Color título', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][title_color]" value="<?php echo esc_attr((string) ($pl['title_color'] ?? '#141414')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['title_color'] ?? '#141414')); ?></code>
+                </div>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Color descripción', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][desc_color]" value="<?php echo esc_attr((string) ($pl['desc_color'] ?? '#5C626A')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['desc_color'] ?? '#5C626A')); ?></code>
+                </div>
+            </div>
+        </div>
+
+        <div class="pwp-grid-fields pwp-grid-fields--4" style="margin-bottom:14px;">
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Tamaño título (px)', 'podcastwp'); ?></label>
+                <input type="number" name="pwp_settings[playlist][title_size]" min="14" max="48" value="<?php echo esc_attr((string) ($pl['title_size'] ?? 24)); ?>" class="pwp-input" />
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Grosor título', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][title_weight]" class="pwp-input">
+                    <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)', '800' => 'Extra-negrita (800)'] as $w => $wl) : ?>
+                        <option value="<?php echo esc_attr($w); ?>" <?php selected((string) ($pl['title_weight'] ?? '800'), $w); ?>><?php echo esc_html($wl); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Tamaño descripción (px)', 'podcastwp'); ?></label>
+                <input type="number" name="pwp_settings[playlist][desc_size]" min="11" max="24" value="<?php echo esc_attr((string) ($pl['desc_size'] ?? 14)); ?>" class="pwp-input" />
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Grosor descripción', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][desc_weight]" class="pwp-input">
+                    <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)'] as $w => $wl) : ?>
+                        <option value="<?php echo esc_attr($w); ?>" <?php selected((string) ($pl['desc_weight'] ?? '400'), $w); ?>><?php echo esc_html($wl); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <div class="pwp-divider"></div>
+        <h2 class="pwp-section-title"><?php esc_html_e('Botón "Reproducir todo"', 'podcastwp'); ?></h2>
+        <div class="pwp-grid-fields pwp-grid-fields--4">
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Texto del botón', 'podcastwp'); ?></label>
+                <input type="text" name="pwp_settings[playlist][play_btn_text]" value="<?php echo esc_attr((string) ($pl['play_btn_text'] ?? 'Reproducir todo')); ?>" class="pwp-input" />
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Color del texto', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][play_btn_color]" value="<?php echo esc_attr((string) ($pl['play_btn_color'] ?? '#08120B')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['play_btn_color'] ?? '#08120B')); ?></code>
+                </div>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Color de fondo', 'podcastwp'); ?></label>
+                <div class="pwp-color-input-wrap" style="margin-top:0;">
+                    <input type="color" name="pwp_settings[playlist][play_btn_bg]" value="<?php echo esc_attr((string) ($pl['play_btn_bg'] ?? '#1DB954')); ?>" class="pwp-color-picker" />
+                    <code><?php echo esc_html((string) ($pl['play_btn_bg'] ?? '#1DB954')); ?></code>
+                </div>
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Tamaño texto (px)', 'podcastwp'); ?></label>
+                <input type="number" name="pwp_settings[playlist][play_btn_size]" min="11" max="22" value="<?php echo esc_attr((string) ($pl['play_btn_size'] ?? 13)); ?>" class="pwp-input" />
+            </div>
+            <div class="pwp-field">
+                <label class="pwp-label"><?php esc_html_e('Grosor del texto', 'podcastwp'); ?></label>
+                <select name="pwp_settings[playlist][play_btn_weight]" class="pwp-input">
+                    <?php foreach (['400' => 'Normal (400)', '500' => 'Medio (500)', '600' => 'Semi-negrita (600)', '700' => 'Negrita (700)', '800' => 'Extra-negrita (800)'] as $w => $wl) : ?>
+                        <option value="<?php echo esc_attr($w); ?>" <?php selected((string) ($pl['play_btn_weight'] ?? '800'), $w); ?>><?php echo esc_html($wl); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+        <?php
+    }
+
+    /**
+     * Pestaña 5: Campos Extra (Builder sin ACF).
      */
     private function renderCustomFieldsTab(): void
     {
@@ -977,6 +1161,9 @@ final class SettingsPage
             'allow_download'     => Validator::bool($in['allow_download'] ?? false),
             'autoplay_next'      => Validator::bool($in['autoplay_next'] ?? false),
             'show_counters'      => Validator::bool($in['show_counters'] ?? false),
+            'show_new_badge'     => Validator::bool($in['show_new_badge'] ?? false),
+            'new_badge_days'     => Validator::intRange($in['new_badge_days'] ?? 14, 1, 365, 14),
+            'new_badge_text'     => Validator::text($in['new_badge_text'] ?? 'NUEVO', 30) ?: 'NUEVO',
             'speeds'             => array_values(array_unique($speeds)),
             'show_author'        => Validator::bool($in['show_author'] ?? false),
             'show_year'          => Validator::bool($in['show_year'] ?? false),
@@ -988,6 +1175,39 @@ final class SettingsPage
             'show_format'        => Validator::bool($in['show_format'] ?? false),
             'show_custom_fields' => Validator::bool($in['show_custom_fields'] ?? false),
             'show_lyrics'        => Validator::bool($in['show_lyrics'] ?? false),
+        ];
+    }
+
+    /**
+     * Sanitiza la sección global de Playlists.
+     *
+     * @param array<string, mixed> $in Datos sin sanitizar.
+     * @return array<string, mixed>
+     */
+    public static function sanitizePlaylistSection(array $in): array
+    {
+        return [
+            'show_cover'         => Validator::bool($in['show_cover'] ?? false),
+            'show_badge'         => Validator::bool($in['show_badge'] ?? false),
+            'show_filters'       => Validator::bool($in['show_filters'] ?? false),
+            'show_sort'          => Validator::bool($in['show_sort'] ?? false),
+            'show_view_switcher' => Validator::bool($in['show_view_switcher'] ?? false),
+            'toolbar_position'   => Validator::inList($in['toolbar_position'] ?? 'hero', ['hero', 'below'], 'hero'),
+            'default_view'       => Validator::inList($in['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
+            'order_mode'         => Validator::inList($in['order_mode'] ?? 'manual', ['manual', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
+            'hero_bg'            => Validator::hexColor($in['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),
+            'hero_accent'        => Validator::hexColor($in['hero_accent'] ?? '#1DB954', '#1DB954'),
+            'title_size'         => Validator::intRange($in['title_size'] ?? 24, 14, 48, 24),
+            'title_weight'       => Validator::inList($in['title_weight'] ?? '800', ['400', '500', '600', '700', '800'], '800'),
+            'title_color'        => Validator::hexColor($in['title_color'] ?? '#141414', '#141414'),
+            'desc_size'          => Validator::intRange($in['desc_size'] ?? 14, 11, 24, 14),
+            'desc_weight'        => Validator::inList($in['desc_weight'] ?? '400', ['400', '500', '600', '700'], '400'),
+            'desc_color'         => Validator::hexColor($in['desc_color'] ?? '#5C626A', '#5C626A'),
+            'play_btn_text'      => Validator::text($in['play_btn_text'] ?? 'Reproducir todo', 60) ?: 'Reproducir todo',
+            'play_btn_bg'        => Validator::hexColor($in['play_btn_bg'] ?? '#1DB954', '#1DB954'),
+            'play_btn_color'     => Validator::hexColor($in['play_btn_color'] ?? '#08120B', '#08120B'),
+            'play_btn_size'      => Validator::intRange($in['play_btn_size'] ?? 13, 11, 22, 13),
+            'play_btn_weight'    => Validator::inList($in['play_btn_weight'] ?? '800', ['400', '500', '600', '700', '800'], '800'),
         ];
     }
 

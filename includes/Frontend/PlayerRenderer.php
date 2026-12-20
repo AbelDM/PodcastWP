@@ -464,11 +464,20 @@ final class PlayerRenderer
         $permalink = (string) get_permalink($post_id);
         $current   = is_singular() ? (string) get_permalink() : home_url(add_query_arg([]));
 
+        $show_new   = !empty($player['show_new_badge']);
+        $new_days   = max(1, (int) ($player['new_badge_days'] ?? 14));
+        $new_text   = trim((string) ($player['new_badge_text'] ?? 'NUEVO')) ?: 'NUEVO';
+        $post_ts    = (int) get_post_time('U', true, $post_id);
+        $is_recent  = $post_ts > 0 && (time() - $post_ts) <= ($new_days * DAY_IN_SECONDS);
+        $is_new     = !empty($meta['force_new']) || ($show_new && $is_recent);
+
         return [
             'id'              => $post_id,
             'title'           => $title,
             'author'          => $meta['author'],
             'year'            => $meta['release_year'],
+            'isNew'           => $is_new,
+            'newBadgeText'    => $new_text,
             'youtubeUrl'      => $meta['youtube_url'],
             'campaign'        => $campaign_label,
             'cover'           => $cover,

@@ -10,7 +10,9 @@ declare(strict_types=1);
 
 namespace PodcastWP\MetaBoxes;
 
+use PodcastWP\Admin\SettingsPage;
 use PodcastWP\Core\Loader;
+use PodcastWP\Core\Plugin;
 use PodcastWP\PostTypes\AudioPostType;
 use PodcastWP\PostTypes\PlaylistPostType;
 use PodcastWP\Security\DriveHelper;
@@ -29,43 +31,59 @@ final class PlaylistMetaBox
     public const META_SETTINGS = '_pwp_playlist_settings';
 
     /**
-     * Valores por defecto de diseño, filtros y orden para cada Playlist.
+     * Valores por defecto globales de diseño, filtros y orden para cada Playlist.
      *
      * @return array<string, mixed>
      */
     public static function getDefaultPlaylistSettings(): array
     {
-        return [
-            'show_cover'         => true,
-            'show_badge'         => false,
-            'show_filters'       => true,
-            'show_sort'          => true,
-            'show_view_switcher' => true,
-            'toolbar_position'   => 'hero', // hero | below
-            'default_view'       => 'grid',
-            'order_mode'         => 'manual', // manual | title_asc | title_desc | year_desc | year_asc
-            'hero_bg'            => '#FFFFFF',
-            'hero_accent'        => '#1DB954',
-            'title_size'         => 24,
-            'title_weight'       => '800',
-            'title_color'        => '#141414',
-            'desc_size'          => 14,
-            'desc_weight'        => '400',
-            'desc_color'         => '#5C626A',
-        ];
+        $settings = Plugin::getSettings();
+        $global   = is_array($settings['playlist'] ?? null) ? $settings['playlist'] : [];
+
+        return array_merge(
+            [
+                'use_custom_settings' => false,
+                'show_cover'          => true,
+                'show_badge'          => false,
+                'show_filters'        => true,
+                'show_sort'           => true,
+                'show_view_switcher'  => true,
+                'toolbar_position'    => 'hero',
+                'default_view'        => 'grid',
+                'order_mode'          => 'manual',
+                'hero_bg'             => '#FFFFFF',
+                'hero_accent'         => '#1DB954',
+                'title_size'          => 24,
+                'title_weight'        => '800',
+                'title_color'         => '#141414',
+                'desc_size'           => 14,
+                'desc_weight'         => '400',
+                'desc_color'          => '#5C626A',
+                'play_btn_text'       => 'Reproducir todo',
+                'play_btn_bg'         => '#1DB954',
+                'play_btn_color'      => '#08120B',
+                'play_btn_size'       => 13,
+                'play_btn_weight'     => '800',
+            ],
+            $global
+        );
     }
 
     /**
-     * Devuelve los ajustes normalizados de una Playlist.
+     * Devuelve los ajustes efectivos de una Playlist (globales o personalizados si activó sobrescritura).
      *
      * @return array<string, mixed>
      */
     public static function getPlaylistSettings(int $playlist_id): array
     {
-        $defaults = self::getDefaultPlaylistSettings();
-        $saved    = get_post_meta($playlist_id, self::META_SETTINGS, true);
+        $global = self::getDefaultPlaylistSettings();
+        $saved  = get_post_meta($playlist_id, self::META_SETTINGS, true);
 
-        return is_array($saved) ? array_merge($defaults, $saved) : $defaults;
+        if (!is_array($saved) || empty($saved['use_custom_settings'])) {
+            return $global;
+        }
+
+        return array_merge($global, $saved);
     }
 
     /**
@@ -274,6 +292,19 @@ final class PlaylistMetaBox
             <div class="pwp-divider"></div>
             <h4 class="pwp-section-title"><?php esc_html_e('Diseño, Filtros, Vista y Orden de esta Playlist', 'podcastwp'); ?></h4>
 
+            <div class="pwp-info-banner" style="margin-bottom:14px;">
+                <span class="dashicons dashicons-admin-settings" aria-hidden="true"></span>
+                <div>
+                    <label class="pwp-checkbox-label">
+                        <input type="checkbox" name="pwp_pl_settings[use_custom_settings]" value="1" <?php checked(!empty($pl_set['use_custom_settings']), true); ?> />
+                        <span><strong><?php esc_html_e('Personalizar diseño y controles solo para esta Playlist', 'podcastwp'); ?></strong></span>
+                    </label>
+                    <div class="pwp-hint" style="margin-top:4px;">
+                        <?php esc_html_e('Si lo dejas desmarcado, esta Playlist heredará automáticamente la configuración global de PodcastWP > Ajustes > Playlists.', 'podcastwp'); ?>
+                    </div>
+                </div>
+            </div>
+
             <div class="pwp-checkbox-grid" style="margin-bottom:16px;">
                 <label class="pwp-checkbox-card">
                     <input type="checkbox" name="pwp_pl_settings[show_cover]" value="1" <?php checked(!empty($pl_set['show_cover']), true); ?> />
@@ -384,6 +415,38 @@ final class PlaylistMetaBox
                     </select>
                 </div>
             </div>
+
+            <div class="pwp-grid-fields pwp-grid-fields--4" style="margin-top:14px;">
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Texto botón Reproducir todo', 'podcastwp'); ?></label>
+                    <input type="text" name="pwp_pl_settings[play_btn_text]" value="<?php echo esc_attr((string) ($pl_set['play_btn_text'] ?? 'Reproducir todo')); ?>" class="pwp-input" />
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color texto botón', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[play_btn_color]" value="<?php echo esc_attr((string) ($pl_set['play_btn_color'] ?? '#08120B')); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) ($pl_set['play_btn_color'] ?? '#08120B')); ?></code>
+                    </div>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Color fondo botón', 'podcastwp'); ?></label>
+                    <div class="pwp-color-input-wrap" style="margin-top:0;">
+                        <input type="color" name="pwp_pl_settings[play_btn_bg]" value="<?php echo esc_attr((string) ($pl_set['play_btn_bg'] ?? '#1DB954')); ?>" class="pwp-color-picker" />
+                        <code><?php echo esc_html((string) ($pl_set['play_btn_bg'] ?? '#1DB954')); ?></code>
+                    </div>
+                </div>
+                <div class="pwp-field">
+                    <label class="pwp-label"><?php esc_html_e('Tamaño / Grosor texto botón', 'podcastwp'); ?></label>
+                    <div style="display:flex;gap:6px;">
+                        <input type="number" name="pwp_pl_settings[play_btn_size]" min="11" max="22" value="<?php echo esc_attr((string) ($pl_set['play_btn_size'] ?? 13)); ?>" class="pwp-input" title="Tamaño (px)" />
+                        <select name="pwp_pl_settings[play_btn_weight]" class="pwp-input" title="Grosor">
+                            <?php foreach (['400' => '400', '500' => '500', '600' => '600', '700' => '700', '800' => '800'] as $w => $wl) : ?>
+                                <option value="<?php echo esc_attr($w); ?>" <?php selected((string) ($pl_set['play_btn_weight'] ?? '800'), $w); ?>><?php echo esc_html($wl); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </div>
         <?php
     }
@@ -428,24 +491,8 @@ final class PlaylistMetaBox
             ? wp_unslash($_POST['pwp_pl_settings'])
             : [];
 
-        $clean_set = [
-            'show_cover'         => Validator::bool($raw_set['show_cover'] ?? false),
-            'show_badge'         => Validator::bool($raw_set['show_badge'] ?? false),
-            'show_filters'       => Validator::bool($raw_set['show_filters'] ?? false),
-            'show_sort'          => Validator::bool($raw_set['show_sort'] ?? false),
-            'show_view_switcher' => Validator::bool($raw_set['show_view_switcher'] ?? false),
-            'toolbar_position'   => Validator::inList($raw_set['toolbar_position'] ?? 'hero', ['hero', 'below'], 'hero'),
-            'default_view'       => Validator::inList($raw_set['default_view'] ?? 'grid', ['grid', 'list', 'compact'], 'grid'),
-            'order_mode'         => Validator::inList($raw_set['order_mode'] ?? 'manual', ['manual', 'title_asc', 'title_desc', 'year_desc', 'year_asc'], 'manual'),
-            'hero_bg'            => Validator::hexColor($raw_set['hero_bg'] ?? '#FFFFFF', '#FFFFFF'),
-            'hero_accent'        => Validator::hexColor($raw_set['hero_accent'] ?? '#1DB954', '#1DB954'),
-            'title_size'         => Validator::intRange($raw_set['title_size'] ?? 24, 14, 48, 24),
-            'title_weight'       => Validator::inList($raw_set['title_weight'] ?? '800', ['400', '500', '600', '700', '800'], '800'),
-            'title_color'        => Validator::hexColor($raw_set['title_color'] ?? '#141414', '#141414'),
-            'desc_size'          => Validator::intRange($raw_set['desc_size'] ?? 14, 11, 24, 14),
-            'desc_weight'        => Validator::inList($raw_set['desc_weight'] ?? '400', ['400', '500', '600', '700'], '400'),
-            'desc_color'         => Validator::hexColor($raw_set['desc_color'] ?? '#5C626A', '#5C626A'),
-        ];
+        $clean_set                        = SettingsPage::sanitizePlaylistSection($raw_set);
+        $clean_set['use_custom_settings'] = Validator::bool($raw_set['use_custom_settings'] ?? false);
 
         update_post_meta($post_id, self::META_SETTINGS, $clean_set);
     }
