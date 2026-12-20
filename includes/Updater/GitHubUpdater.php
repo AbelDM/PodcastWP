@@ -24,7 +24,7 @@ final class GitHubUpdater
     private const TRANSIENT_KEY = 'pwp_github_update_info';
     private const CACHE_TTL     = 12 * HOUR_IN_SECONDS;
     private const PLUGIN_SLUG   = 'podcastwp';
-    private const MANIFEST_URL  = 'https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/podcastwp.json';
+    private const MANIFEST_URL  = 'https://raw.githubusercontent.com/AbelDM/wp-plugins-updates/main/podcastwp/info.json';
 
     /**
      * Registra los filtros nativos de actualización de WordPress.
@@ -121,7 +121,10 @@ final class GitHubUpdater
         $info->name          = (string) ($remote['name'] ?? 'PodcastWP');
         $info->slug          = self::PLUGIN_SLUG;
         $info->version       = (string) ($remote['version'] ?? PWP_VERSION);
-        $info->author        = '<a href="' . esc_url(PWP_AUTHOR_WHATSAPP_URL) . '">' . esc_html((string) ($remote['author'] ?? PWP_AUTHOR_NAME)) . '</a>';
+        $raw_author          = (string) ($remote['author'] ?? PWP_AUTHOR_NAME);
+        $info->author        = str_contains($raw_author, '<a')
+            ? wp_kses_post($raw_author)
+            : '<a href="' . esc_url(PWP_AUTHOR_WHATSAPP_URL) . '">' . esc_html($raw_author) . '</a>';
         $info->homepage      = (string) ($remote['homepage'] ?? 'https://github.com/AbelDM/PodcastWP');
         $info->requires      = (string) ($remote['requires'] ?? PWP_MIN_WP_VERSION);
         $info->tested        = (string) ($remote['tested'] ?? '');
