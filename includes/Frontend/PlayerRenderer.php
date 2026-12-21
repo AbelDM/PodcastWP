@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace PodcastWP\Frontend;
 
+use PodcastWP\Ajax\StreamController;
 use PodcastWP\Core\Activator;
 use PodcastWP\Core\Plugin;
 use PodcastWP\MetaBoxes\AudioMetaBox;
@@ -559,6 +560,20 @@ final class PlayerRenderer
             $episode_label = implode(' · ', $parts);
         }
 
+        // Seguridad para audios sin descarga permitida: ocultar URL real directa.
+        $effective_stream_url = $meta['stream_url'];
+        $effective_large_url  = $meta['drive_large_url'];
+
+        if (!$meta['can_download']) {
+            if ($meta['source_type'] === 'local' && $meta['attachment_id'] > 0) {
+                $effective_stream_url = StreamController::buildProtectedStreamUrl($post_id);
+            } elseif ($meta['source_type'] === 'gdrive') {
+                // Ocultar URLs de descarga directa de Drive y usar únicamente vista previa embebida.
+                $effective_stream_url = '';
+                $effective_large_url  = '';
+            }
+        }
+
         return [
             'id'                   => $post_id,
             'title'                => $title,
@@ -578,8 +593,8 @@ final class PlayerRenderer
             'searchBlob'      => $search_blob,
             'cover'           => $cover,
             'sourceType'      => $meta['source_type'],
-            'streamUrl'       => $meta['stream_url'],
-            'largeUrl'        => $meta['drive_large_url'],
+            'streamUrl'       => $effective_stream_url,
+            'largeUrl'        => $effective_large_url,
             'previewUrl'      => $meta['drive_preview_url'],
             'duration'        => $meta['duration'],
             'format'          => $meta['format'],

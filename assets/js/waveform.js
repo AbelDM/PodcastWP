@@ -39,7 +39,7 @@
      * @returns {Promise<number[]|null>}
      */
     const decodeRealPeaks = async (url, count = BAR_COUNT) => {
-        if (!url) return null;
+        if (!url || url.includes('pwp_stream_audio')) return null;
         if (peakCache.has(url)) return peakCache.get(url);
 
         try {

@@ -336,6 +336,7 @@ final class Plugin
             'PodcastWP\\Frontend\\Block',
             'PodcastWP\\Ajax\\AudioAjaxController',
             'PodcastWP\\Ajax\\DownloadController',
+            'PodcastWP\\Ajax\\StreamController',
             // Fase 5: Analítica, SEO, RSS y Actualizador GitHub.
             'PodcastWP\\Admin\\AnalyticsPage',
             'PodcastWP\\Frontend\\SchemaSEO',

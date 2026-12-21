@@ -176,7 +176,7 @@ final class SchemaSEO
             if ($iso !== '') {
                 $item['duration'] = $iso;
             }
-            if (!empty($track['streamUrl'])) {
+            if (!empty($track['canDownload']) && !empty($track['streamUrl'])) {
                 $item['associatedMedia'] = [
                     '@type'      => 'MediaObject',
                     'contentUrl' => (string) $track['streamUrl'],

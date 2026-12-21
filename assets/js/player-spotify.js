@@ -150,6 +150,9 @@
 
             this.audio = new Audio();
             this.audio.preload = 'metadata';
+            if ('controlsList' in this.audio) {
+                this.audio.setAttribute('controlsList', 'nodownload');
+            }
 
             this.activeTrackId = null;
             this.driveAttempt = 0;
@@ -168,6 +171,7 @@
                 maxPages: Number(root.dataset.maxPages || 1),
                 plType: '',
                 plYear: '',
+                plSeason: '',
                 plSearch: '',
                 plSort: root.dataset.plOrder || 'manual',
                 plDefaultSort: root.dataset.plOrder || 'manual',
@@ -660,6 +664,7 @@
             const query = normalizeStr(this.state.plSearch);
             const typeFilter = this.state.plType || '';
             const yearFilter = this.state.plYear || '';
+            const seasonFilter = this.state.plSeason || '';
             const sortMode = this.state.plSort || 'manual';
             const perPage = Number(this.state.plPerPage || 0);
 
@@ -695,13 +700,14 @@
                 const typeSlugs = (track.types || []).map((t) => t.slug);
                 const matchesType = !typeFilter || typeSlugs.includes(typeFilter);
                 const matchesYear = !yearFilter || String(track.year || '') === yearFilter;
+                const matchesSeason = !seasonFilter || String(track.season || '') === seasonFilter;
                 const haystack = normalizeStr(
                     track.searchBlob || `${track.title || ''} ${track.author || ''} ${track.year || ''} ${track.campaign || ''}`
                 );
                 const matchesQuery = !query || haystack.includes(query);
 
                 this.listEl.appendChild(card);
-                if (matchesType && matchesYear && matchesQuery) {
+                if (matchesType && matchesYear && matchesSeason && matchesQuery) {
                     matched.push({ card, id });
                 } else {
                     card.hidden = true;
@@ -1012,16 +1018,19 @@
                 if (target.closest('[data-pwp-pl-clear]')) {
                     this.state.plSearch = '';
                     this.state.plYear = '';
+                    this.state.plSeason = '';
                     this.state.plType = '';
                     this.state.plSort = this.state.plDefaultSort || 'manual';
                     this.state.plPage = 1;
 
                     const sInput = this.root.querySelector('[data-pwp-pl-search]');
                     const ySel = this.root.querySelector('[data-pwp-pl-filter-year]');
+                    const seaSel = this.root.querySelector('[data-pwp-pl-filter-season]');
                     const tSel = this.root.querySelector('[data-pwp-pl-filter-select]');
                     const oSel = this.root.querySelector('[data-pwp-pl-sort]');
                     if (sInput instanceof HTMLInputElement) sInput.value = '';
                     if (ySel instanceof HTMLSelectElement) ySel.value = '';
+                    if (seaSel instanceof HTMLSelectElement) seaSel.value = '';
                     if (tSel instanceof HTMLSelectElement) tSel.value = '';
                     if (oSel instanceof HTMLSelectElement) oSel.value = this.state.plSort;
 
@@ -1120,6 +1129,13 @@
                     return;
                 }
 
+                if (target.matches('[data-pwp-pl-filter-season]') && target instanceof HTMLSelectElement) {
+                    this.state.plSeason = target.value || '';
+                    this.state.plPage = 1;
+                    this.applyPlaylistFilterAndSort();
+                    return;
+                }
+
                 if (target.matches('[data-pwp-pl-sort]') && target instanceof HTMLSelectElement) {
                     this.state.plSort = target.value || 'manual';
                     this.state.plPage = 1;
@@ -1172,6 +1188,18 @@
                         this.state.paged = 1;
                         this.fetchFiltered(false);
                     }, 300);
+                }
+            });
+
+            // Bloquear clic derecho sobre controles de audio protegidos contra descarga.
+            this.root.addEventListener('contextmenu', (event) => {
+                const target = event.target;
+                if (!(target instanceof Element)) return;
+                const card = target.closest('[data-pwp-card]');
+                if (!card) return;
+                const track = this.tracks.get(Number(card.getAttribute('data-track-id')));
+                if (track && !track.canDownload && target.closest('[data-pwp-player-ui], .pwp-card__media')) {
+                    event.preventDefault();
                 }
             });
 

@@ -71,9 +71,10 @@ $pl_order_val = $is_playlist ? (string) ($playlist['settings']['order_mode'] ?? 
             esc_attr((string) ($pl_set['play_btn_weight'] ?? '800'))
         );
 
-        // Recolectar tipos y años presentes en esta playlist para filtros rápidos.
-        $pl_types = [];
-        $pl_years = [];
+        // Recolectar tipos, años y temporadas (podcasts) presentes en esta playlist para filtros rápidos.
+        $pl_types   = [];
+        $pl_years   = [];
+        $pl_seasons = [];
         foreach ($tracks as $t) {
             foreach ((array) ($t['types'] ?? []) as $tt) {
                 if (!empty($tt['slug']) && !empty($tt['name'])) {
@@ -83,8 +84,12 @@ $pl_order_val = $is_playlist ? (string) ($playlist['settings']['order_mode'] ?? 
             if (!empty($t['year'])) {
                 $pl_years[(string) $t['year']] = (string) $t['year'];
             }
+            if (!empty($t['isPodcast']) && !empty($t['season'])) {
+                $pl_seasons[(string) $t['season']] = (string) $t['season'];
+            }
         }
         krsort($pl_years, SORT_NUMERIC);
+        ksort($pl_seasons, SORT_NUMERIC);
 
         // Construir barra horizontal de controles de la playlist (buscador primero y ancho, luego año, otros filtros, limpiar y vista).
         ob_start();
@@ -108,6 +113,17 @@ $pl_order_val = $is_playlist ? (string) ($playlist['settings']['order_mode'] ?? 
                         <option value=""><?php esc_html_e('Todos los años', 'podcastwp'); ?></option>
                         <?php foreach ($pl_years as $yr) : ?>
                             <option value="<?php echo esc_attr($yr); ?>"><?php echo esc_html($yr); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+
+                <?php if ($pl_filters && $pl_seasons !== []) : ?>
+                    <select class="pwp-select pwp-pl-select" data-pwp-pl-filter-season aria-label="<?php esc_attr_e('Filtrar por temporada', 'podcastwp'); ?>">
+                        <option value=""><?php esc_html_e('Todas las temporadas', 'podcastwp'); ?></option>
+                        <?php foreach ($pl_seasons as $sea) : ?>
+                            <option value="<?php echo esc_attr($sea); ?>">
+                                <?php echo esc_html(sprintf(__('Temporada %s', 'podcastwp'), $sea)); ?>
+                            </option>
                         <?php endforeach; ?>
                     </select>
                 <?php endif; ?>
